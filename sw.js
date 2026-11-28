@@ -1,7 +1,7 @@
 /* Offline support for the Hybrid Twin Verification Lab.
    After the first visit, the page, its icons and the seminar files are served from the cache,
    so the demo opens without an internet connection. */
-const CACHE = "htvl-v3";
+const CACHE = "htvl-v4";
 const CORE = [
   "./",
   "./index.html",
