@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6e8c">
+<meta name="description" content="Hybrid digital twin testbed, protocol fuzzing and physical-state verification of cyber vulnerabilities in a power system. EE36089 technical seminar, NIT Warangal.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<title>Hybrid Twin Verification Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: control-room console. One header, a numbered five-step process bar (the order is the method), each step a working panel. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#15212c; --muted:#5b6977; --line:#d5dce3; --soft:#f5f7f9;
+  --accent:#0f6e8c;      /* twin / cyber path */
+  --hw:#7a4fb3;          /* hardware loop */
+  --amber:#b7791f; --ok:#1f8a4c; --bad:#c2402e; --warn:#b7791f;
+  --okbg:#e3f3ea; --badbg:#fbe7e3; --warnbg:#fbf1dc; --accbg:#e1f0f5;
+  --f-head:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161d; --panel:#16202a; --ink:#e4ebf1; --muted:#93a3b3; --line:#2a3846; --soft:#1b2732;
+  --accent:#43b3d6; --hw:#b08de0; --amber:#e0a84a; --ok:#4fc283; --bad:#ef7564; --warn:#e0a84a;
+  --okbg:#15352a; --badbg:#3d201c; --warnbg:#3a2e17; --accbg:#12313d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --panel:#16202a; --ink:#e4ebf1; --muted:#93a3b3; --line:#2a3846; --soft:#1b2732;
+  --accent:#43b3d6; --hw:#b08de0; --amber:#e0a84a; --ok:#4fc283; --bad:#ef7564; --warn:#e0a84a;
+  --okbg:#15352a; --badbg:#3d201c; --warnbg:#3a2e17; --accbg:#12313d; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--f-head);font-weight:700;font-size:clamp(1.6rem,3.2vw,2.3rem);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.2px}
+.sub{color:var(--muted);margin:4px 0 0;max-width:70ch}
+.tag{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-align:right}
+.tag b{color:var(--ink)}
+nav.steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:18px 0}
+nav.steps button{font:inherit;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 12px;border-radius:8px;cursor:pointer;min-width:0}
+nav.steps button .n{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);display:block}
+nav.steps button .l{font-family:var(--f-head);font-weight:600;font-size:1.05rem;display:block;line-height:1.2}
+nav.steps button[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+nav.steps button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1100px){nav.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:600px){nav.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+section.view{display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel h2{font-family:var(--f-head);font-weight:600;font-size:1.25rem;margin:0 0 4px}
+.panel h3{font-family:var(--f-head);font-weight:600;font-size:1.05rem;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 12px;max-width:80ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button.btn{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:var(--panel);padding:8px 14px;border-radius:7px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--accent)}
+button.btn:disabled{opacity:.5;cursor:default}
+select,input[type=number]{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+label.inl{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.92rem}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft)}
+.kpi .k{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-family:var(--f-mono);font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .s{font-size:.82rem;color:var(--muted)}
+.gates{display:flex;gap:6px;flex-wrap:wrap}
+.gate{font-family:var(--f-mono);font-weight:600;font-size:.8rem;border-radius:5px;padding:2px 7px;border:1px solid var(--line);color:var(--muted);background:var(--soft)}
+.gate.y{background:var(--okbg);color:var(--ok);border-color:transparent}
+.gate.n{background:var(--badbg);color:var(--bad);border-color:transparent}
+.gate.big{font-size:1rem;padding:6px 12px}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:99px}
+.pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.warn{background:var(--warnbg);color:var(--warn)} .pill.acc{background:var(--accbg);color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+th{font-weight:600;color:var(--muted);background:var(--soft);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td.wrap{white-space:normal;min-width:220px}
+tr.pick{cursor:pointer} tr.pick:hover td{background:var(--soft)}
+canvas{width:100%;display:block}
+.chartbox{position:relative}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.log{font-family:var(--f-mono);font-size:.82rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:240px;overflow:auto}
+.log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log div:last-child{border-bottom:0}
+.log .t{color:var(--muted);margin-right:8px}
+.note{font-size:.85rem;color:var(--muted);border-left:3px solid var(--amber);padding:6px 10px;background:var(--warnbg);border-radius:0 6px 6px 0}
+.verdict{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
+.verdict .big{font-family:var(--f-head);font-weight:700;font-size:1.3rem}
+svg text{font-family:var(--f-body)}
+.ref{font-family:var(--f-mono);font-size:.8rem;color:var(--accent);font-weight:600}
+ul.clean{margin:0;padding-left:18px} ul.clean li{margin:3px 0}
+footer{margin-top:22px;color:var(--muted);font-size:.85rem}
+.twinGrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px}
+.twinGrid .side{display:grid;gap:16px;align-content:start;min-width:0}
+@media (max-width:1000px){.twinGrid{grid-template-columns:minmax(0,1fr)}}
+.gaugeRow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gaugeRow svg{width:100%;height:auto}
+input[type=range]{accent-color:var(--accent);width:150px}
+.mitList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.mitList{grid-template-columns:minmax(0,1fr)}}
+.mit{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft);cursor:pointer}
+.mit input{margin-top:4px;accent-color:var(--ok);width:18px;height:18px;flex:none}
+.mit small{color:var(--muted)}
+#sld .flow{stroke-dasharray:7 11;stroke-linecap:round}
+#sld text{font-family:var(--f-body)}
+#sld .val{font-family:var(--f-mono);font-size:13px;font-weight:600}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Hybrid Twin Verification Lab</h1>
+      <p class="sub">A live walk-through of how a hybrid digital twin testbed, protocol fuzzing and a physical-state oracle verify a cyber vulnerability in a power system, judged by four questions: <b>Reachable, Exploitable, Control, Deviation</b>.</p>
+    </div>
+    <div class="tag">EE36089 Technical Seminar · NIT Warangal<br><b>B. Preethi · RK Rahul</b><br>Synthetic data · simplified models</div>
+  </header>
+
+  <nav class="steps" role="tablist" aria-label="Demo steps">
+    <button role="tab" id="tab-testbed" aria-selected="true" data-v="testbed"><span class="n">STEP 1</span><span class="l">The testbed</span></button>
+    <button role="tab" id="tab-twin" aria-selected="false" data-v="twin"><span class="n">STEP 2</span><span class="l">Live digital twin</span></button>
+    <button role="tab" id="tab-calibrate" aria-selected="false" data-v="calibrate"><span class="n">STEP 3</span><span class="l">Calibrate the twin</span></button>
+    <button role="tab" id="tab-fuzz" aria-selected="false" data-v="fuzz"><span class="n">STEP 4</span><span class="l">Fuzz campaign</span></button>
+    <button role="tab" id="tab-replay" aria-selected="false" data-v="replay"><span class="n">STEP 5</span><span class="l">Before vs after attack</span></button>
+    <button role="tab" id="tab-mitigate" aria-selected="false" data-v="mitigate"><span class="n">STEP 6</span><span class="l">Mitigate and re-verify</span></button>
+    <button role="tab" id="tab-verdict" aria-selected="false" data-v="verdict"><span class="n">STEP 7</span><span class="l">Verdict and papers</span></button>
+  </nav>
+
+  <!-- ================= STEP 1 ================= -->
+  <section class="view" id="v-testbed">
+    <div class="panel">
+      <h2>Sample case: an islandable 11 kV industrial feeder</h2>
+      <p class="lead">A plant is fed from the utility through breaker <b>CB-1</b>, which a protection IED opens on an IEC 61850 GOOSE trip. A local 3 MW gas generator <b>G1</b> keeps running. The relay settings (pickup current, time dial) are written over <b>Modbus TCP</b>. The hybrid twin keeps the real IED and PLC in a hardware loop and simulates the grid, so attacks can be tried without touching a live system.</p>
+      <div class="tablewrap" style="border:0">
+        <svg id="topo" viewBox="0 0 1000 380" role="img" aria-label="Testbed diagram: fuzzer, station network, IED and PLC in the hardware loop, breaker CB-1, generator G1 and load, mirrored by the digital twin and judged by the physical-state oracle" style="min-width:760px;width:100%;height:auto"></svg>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>The four questions asked of every fuzz case</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Gate</th><th>Question</th><th>How this demo checks it</th></tr></thead>
+          <tbody>
+            <tr><td><span class="gate y">R</span> Reachable</td><td class="wrap">Can an attacker in a realistic position deliver the message?</td><td class="wrap">Station-LAN host: yes. Corporate network: GOOSE is layer-2 and Modbus is blocked by the firewall.</td></tr>
+            <tr><td><span class="gate y">E</span> Exploitable</td><td class="wrap">Does the device accept it and change its internal state?</td><td class="wrap">GOOSE: accepted only if well formed and newer (stNum / sqNum). Modbus: a valid write inside the register range.</td></tr>
+            <tr><td><span class="gate y">C</span> Control</td><td class="wrap">Does the device's control action change?</td><td class="wrap">CB-1 changes state, or a protection setting changes enough to alter trip behaviour.</td></tr>
+            <tr><td><span class="gate y">D</span> Deviation</td><td class="wrap">Does the true physical state leave its safe region?</td><td class="wrap">Oracle limits: f ≥ 49.5 Hz, V ≥ 0.90 pu (for over 0.5 s) and conductor I²t ≤ 3200² A²·0.8 s.</td></tr>
+          </tbody></table></div>
+        <p class="lead" style="margin-top:10px">A case is <b>verified</b> only if all four are true: V = R · E · C · D = 1.</p>
+      </div>
+      <div class="panel">
+        <h3>Operating data used by the twin</h3>
+        <div class="tablewrap"><table class="mono">
+          <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Nominal frequency</td><td>50 Hz</td></tr>
+            <tr><td>Base power (plant)</td><td>3.75 MVA</td></tr>
+            <tr><td>G1 rating / inertia H / droop R</td><td>3.0 MW (0.80 pu) / 4.0 s / 5 %</td></tr>
+            <tr><td>Governor time constant</td><td>0.5 s</td></tr>
+            <tr><td>Feeder rated current</td><td>400 A</td></tr>
+            <tr><td>Relay curve (IEC standard inverse)</td><td>t = TD·0.14 / ((I/Ipu)^0.02 − 1)</td></tr>
+            <tr><td>Normal settings</td><td>Ipu = 480 A, TD = 0.10</td></tr>
+            <tr><td>Test fault current</td><td>3200 A (8 × rated)</td></tr>
+            <tr><td>Backup relay (upstream)</td><td>definite time, 1.6 s</td></tr>
+            <tr><td>Twin tolerance γ</td><td>0.05 (error e on deviation signals)</td></tr>
+            <tr><td>Plant loads (feeders F1 / F2)</td><td>60 % / 40 % of plant load</td></tr>
+            <tr><td>UFLS stage (mitigation)</td><td>49.2 Hz, sheds 20 % of load</td></tr>
+            <tr><td>G1 under-frequency trip</td><td>47.5 Hz</td></tr>
+          </tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIVE TWIN ================= -->
+  <section class="view" id="v-twin" hidden>
+    <div class="panel">
+      <h2>Step 2: the digital twin running live</h2>
+      <p class="lead">The plant from Step 1 running in real time. The physical side (hardware loop) and its digital twin receive the same commands; the twin mirrors every breaker, flow and measurement. Trigger an attack and watch the four questions answer themselves. Move the sliders to change the operating point: whether an attack crosses a safety limit depends on it.</p>
+      <div class="row" style="gap:8px 10px">
+        <button class="btn" id="scNormal">Normal operation</button>
+        <button class="btn" id="scGoose" style="background:var(--bad);border-color:var(--bad)">Attack 1: spoofed GOOSE trip</button>
+        <button class="btn" id="scRelay" style="background:var(--hw);border-color:var(--hw)">Attack 2: tampered relay + fault</button>
+        <span id="mitChips" class="row" style="gap:6px"></span>
+      </div>
+      <div class="row" style="margin-top:10px;gap:10px 22px">
+        <label class="inl" for="slLoad">Plant load <b class="mono" id="slLoadV"></b></label><input id="slLoad" type="range" min="2.3" max="3.75" step="0.05" value="2.8">
+        <label class="inl" for="slGen">G1 dispatch <b class="mono" id="slGenV"></b></label><input id="slGen" type="range" min="1.1" max="3.0" step="0.05" value="1.4">
+        <label class="inl" for="slSpeed">Speed</label><select id="slSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <button class="btn ghost" id="twPause">Pause</button>
+      </div>
+    </div>
+    <div class="twinGrid">
+      <div class="panel" style="padding:10px">
+        <div class="row" style="justify-content:space-between;padding:2px 6px 6px">
+          <h3 style="margin:0">Single-line diagram · 11 kV plant</h3>
+          <span class="mono" id="twClock" style="color:var(--muted)"></span>
+        </div>
+        <div style="overflow-x:auto"><svg id="sld" viewBox="0 0 780 430" role="img" aria-label="Animated single-line diagram of the plant: utility, CB-1, 11 kV bus, generator G1, feeders F1 and F2 with relay, loads" style="min-width:620px;width:100%;height:auto"></svg></div>
+      </div>
+      <div class="side">
+        <div class="panel" style="padding:12px">
+          <h3>Oracle view (true state)</h3>
+          <div class="gaugeRow"><svg id="gF" viewBox="0 0 200 142" aria-label="Frequency gauge"></svg><svg id="gV" viewBox="0 0 200 142" aria-label="Voltage gauge"></svg></div>
+          <div id="oracleState" style="margin-top:4px"></div>
+        </div>
+        <div class="panel" style="padding:12px">
+          <h3>Physical vs twin</h3>
+          <div class="tablewrap"><table class="mono"><thead><tr><th>Signal</th><th>Physical</th><th>Twin</th></tr></thead><tbody id="syncTable"></tbody></table></div>
+          <div id="syncBadge" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Frequency, last 12 s</h3><canvas id="cLiveF" height="210"></canvas>
+        <div class="legend"><span><i style="background:var(--hw)"></i>physical</span><span><i style="background:var(--accent)"></i>twin</span><span><i style="background:var(--bad)"></i>49.5 Hz limit</span></div></div>
+      <div class="panel"><h3>Verification gates and events</h3>
+        <div class="row" id="liveGates" style="margin-bottom:8px"></div>
+        <div class="log" id="liveLog" style="max-height:178px"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= STEP 2 ================= -->
+  <section class="view" id="v-calibrate" hidden>
+    <div class="panel">
+      <h2>Step 3: can we trust the twin?</h2>
+      <p class="lead">Before any finding counts, the same test (a 0.15 pu load step while islanded) is applied to the hardware loop and to the twin. The twin is trusted only if the error e = ‖φ<sub>hw</sub> − φ<sub>twin</sub>‖ / ‖φ<sub>hw</sub>‖ stays at or below γ = 0.05 for every signal. Change the twin's inertia to see a badly calibrated twin fail.</p>
+      <div class="row" style="margin-bottom:10px">
+        <label class="inl" for="hTwin">Twin inertia H (hardware is 4.0 s)</label>
+        <select id="hTwin"><option value="4.0" selected>4.0 s (calibrated)</option><option value="3.6">3.6 s</option><option value="2.5">2.5 s (mismatch)</option><option value="6.0">6.0 s (mismatch)</option></select>
+        <span id="calVerdict"></span>
+      </div>
+      <div class="grid2">
+        <div class="chartbox"><canvas id="cCalF" height="260" aria-label="Frequency deviation, hardware versus twin"></canvas>
+          <div class="legend"><span><i style="background:var(--hw)"></i>hardware loop</span><span><i style="background:var(--accent)"></i>digital twin</span></div></div>
+        <div class="chartbox"><canvas id="cCalP" height="260" aria-label="G1 power, hardware versus twin"></canvas>
+          <div class="legend"><span><i style="background:var(--hw)"></i>hardware loop</span><span><i style="background:var(--accent)"></i>digital twin</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Consistency check per signal</h3>
+      <div class="tablewrap"><table><thead><tr><th>Signal φ</th><th>Error e</th><th>Tolerance γ</th><th>Result</th></tr></thead><tbody id="calTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= STEP 3 ================= -->
+  <section class="view" id="v-fuzz" hidden>
+    <div class="panel">
+      <h2>Step 4: fuzz the protocols inside the twin</h2>
+      <p class="lead">The fuzzer mutates GOOSE fields (stNum, sqNum, breaker value, length) and Modbus requests (function code, register, value) from two attacker positions. Each case runs in the twin; the four gates are evaluated in order, and the physical-state oracle decides D. Click any row to replay it in Step 5.</p>
+      <div class="row" style="margin-bottom:12px">
+        <label class="inl" for="nCases">Cases</label><input id="nCases" type="number" min="40" max="600" step="20" value="240" style="width:90px">
+        <label class="inl" for="seed">Seed</label><input id="seed" type="number" value="2026" style="width:100px">
+        <button class="btn" id="runFuzz">Run campaign</button>
+        <span class="mono" id="runInfo" style="color:var(--muted)"></span>
+      </div>
+      <div class="kpis" id="funnelKpis"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>How many cases pass each gate</h3>
+        <canvas id="cFunnel" height="250" aria-label="Funnel of cases passing gates R, E, C and D"></canvas>
+      </div>
+      <div class="panel">
+        <h3>What a software-only check would have seen</h3>
+        <canvas id="cOracle" height="250" aria-label="Software check flags versus physical oracle violations"></canvas>
+        <p class="lead" id="oracleNote" style="margin:8px 0 0"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h3 style="margin:0">Fuzz case dataset</h3>
+        <div class="row">
+          <label class="inl" for="filt">Show</label>
+          <select id="filt"><option value="all">all cases</option><option value="v" selected>verified (R·E·C·D = 1)</option><option value="c">control but no deviation</option><option value="e">anomaly flagged by software</option><option value="r">not reachable</option></select>
+          <button class="btn ghost" id="copyCsv">Copy dataset as CSV</button><span id="copyMsg" class="mono" style="color:var(--muted)"></span>
+        </div>
+      </div>
+      <div class="tablewrap" style="max-height:420px;overflow:auto"><table>
+        <thead><tr><th>Case</th><th>Proto</th><th>Attacker</th><th>Mutation</th><th>Device response</th><th>Gates</th><th>Worst state</th></tr></thead>
+        <tbody id="caseTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= STEP 4 ================= -->
+  <section class="view" id="v-replay" hidden>
+    <div class="panel">
+      <h2>Step 5: before vs after the attack</h2>
+      <p class="lead">The selected case is replayed in time. Grey dashed lines show the same system without the attack; coloured lines show it with the attack. The red line is the oracle's safety limit. The gates light up as each event happens.</p>
+      <div class="row" style="margin-bottom:10px">
+        <label class="inl" for="casePick">Case</label><select id="casePick" style="max-width:100%"></select>
+        <button class="btn" id="play">Play</button><button class="btn ghost" id="jump">Show end</button>
+      </div>
+      <div class="verdict" id="replayHead"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3 id="ch1t">Frequency</h3><canvas id="cR1" height="250"></canvas><div class="legend" id="lg1"></div></div>
+      <div class="panel"><h3 id="ch2t">Bus voltage</h3><canvas id="cR2" height="250"></canvas><div class="legend" id="lg2"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3 id="ch3t">Feeder current</h3><canvas id="cR3" height="250"></canvas><div class="legend" id="lg3"></div></div>
+      <div class="panel"><h3>Event log (twin, then hardware replay)</h3><div class="log" id="evlog"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= MITIGATE ================= -->
+  <section class="view" id="v-mitigate" hidden>
+    <div class="panel">
+      <h2>Step 6: mitigate, then verify again</h2>
+      <p class="lead">Finding a weakness is half the job. Switch on one or more defences and re-run the <b>same</b> fuzz campaign (same seed, same cases). Each previously verified case is re-checked, and the table shows which gate now stops it. The defences are also active in the live twin (Step 2).</p>
+      <div class="mitList">
+        <label class="mit" for="mAuth"><input type="checkbox" id="mAuth"><span><b>GOOSE message authentication</b><br><small>IEC 62351-6 style tag on every GOOSE frame; forged frames without a valid tag are dropped and logged.</small></span></label>
+        <label class="mit" for="mLock"><input type="checkbox" id="mLock"><span><b>Protection-setting lock</b><br><small>Modbus writes to relay settings accepted only inside a safe band (pickup 480–720 A, time dial 0.05–0.20).</small></span></label>
+        <label class="mit" for="mUfls"><input type="checkbox" id="mUfls"><span><b>Under-frequency load shedding</b><br><small>Sheds 20 % of plant load at 49.2 Hz. Limits the consequence; does not stop the attack.</small></span></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="runMit">Re-run campaign with defences</button><span class="mono" id="mitInfo" style="color:var(--muted)"></span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Before vs after the defences</h3><canvas id="cMit" height="270" aria-label="Cases passing each gate before and after the defences"></canvas>
+        <div class="legend"><span><i style="background:var(--muted)"></i>no defences</span><span><i style="background:var(--ok)"></i>with selected defences</span></div></div>
+      <div class="panel"><h3>Outcome</h3><div class="kpis" id="mitKpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+    </div>
+    <div class="panel">
+      <h3>Previously verified cases, re-checked</h3>
+      <div class="tablewrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Case</th><th>Proto</th><th>Mutation</th><th>Before</th><th>After</th><th>Stopped at</th><th>Why</th></tr></thead><tbody id="mitTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= STEP 5 ================= -->
+  <section class="view" id="v-verdict" hidden>
+    <div class="panel">
+      <h2>Step 7: verdict over repeated campaigns</h2>
+      <p class="lead">One run proves little (gap G2). The campaign is repeated with five seeds, and the verification rate is reported with a 95 % confidence interval (Wilson). Verified cases are then replayed on the hardware loop and confirmed only while the twin error stays within γ.</p>
+      <div class="kpis" id="verdictKpis"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Repeated campaigns</h3>
+        <div class="tablewrap"><table class="mono"><thead><tr><th>Seed</th><th>Cases</th><th>R</th><th>E</th><th>C</th><th>Verified</th><th>Rate</th></tr></thead><tbody id="seedTable"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h3>Verified cases by mutation family</h3>
+        <canvas id="cFamily" height="250" aria-label="Verified cases by mutation family"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Where each part of this demo comes from</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Demo step</th><th>Idea taken from</th><th>What the paper showed</th></tr></thead>
+        <tbody>
+          <tr><td>Steps 2–3: live twin, calibration, hardware replay</td><td><span class="ref">[1]</span> Wang et al., 2026</td><td class="wrap">Hybrid twin trusted only while e ≤ γ; findings confirmed by a constrained replay on a real PLC loop.</td></tr>
+          <tr><td>Step 5: GOOSE trip and relay setting attack</td><td><span class="ref">[2]</span> Abdelrahman et al., 2023</td><td class="wrap">A forged GOOSE frame opened a breaker on real relays; a changed pickup caused a backup trip and blackout.</td></tr>
+          <tr><td>Gate D: physical-state oracle, seeded trials</td><td><span class="ref">[3]</span> Toba et al., 2026</td><td class="wrap">57 of 117 trials violated a safety limit while no communication or software check raised an anomaly.</td></tr>
+          <tr><td>Step 4: protocol-field mutation, error vs control effects</td><td><span class="ref">[4]</span> Willson and Chen, 2025</td><td class="wrap">Most protocol anomalies were error replies; only 1.43 % changed a PLC tag.</td></tr>
+          <tr><td>Step 6: mitigate, then verify again</td><td><span class="ref">[1]</span> evidence tuple, item 5</td><td class="wrap">A finding is complete only when its mitigation is shown; we re-run the same campaign with the fix in place.</td></tr>
+          <tr><td>Step 7: repeated runs with intervals</td><td>Our addition (gap G2)</td><td class="wrap">None of the four papers reports confidence intervals.</td></tr>
+        </tbody></table></div>
+      <p class="note" style="margin-top:12px">This page is a teaching demonstration. The grid model, relay model and fuzz cases are simplified and generated from a fixed random seed. No numbers on this page are results from the reviewed papers, and nothing here was run against real equipment.</p>
+    </div>
+  </section>
+
+
+  <section class="panel" id="seminar-files" style="margin-top:16px">
+    <h2>Seminar files</h2>
+    <p class="lead">Everything presented in the seminar, available offline once this site has been opened.</p>
+    <ul class="clean">
+      <li><a href="files/Seminar_Report_IEEE.pdf">Seminar report (IEEE format, PDF)</a></li>
+      <li><a href="files/Seminar_Presentation.pptx">Seminar presentation (PowerPoint)</a></li>
+      <li><a href="files/Overleaf_Project_Seminar_Report.zip">Overleaf LaTeX project of the report (ZIP)</a></li>
+    </ul>
+  </section>
+  <footer>Hybrid Twin Verification Lab · companion to the seminar “Verifying Cyber Vulnerabilities in Power Systems with Hybrid Digital Twin Testbeds”.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------------- utilities ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function fmt(x,d){return (x===Infinity||x===-Infinity||isNaN(x))?"–":x.toFixed(d);}
+function wilson(k,n){if(!n)return[0,0];var z=1.96,p=k/n,den=1+z*z/n,c=p+z*z/(2*n),h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[(c-h)/den,(c+h)/den];}
+var $=function(id){return document.getElementById(id);};
+
+/* ---------------- physics (simplified) ---------------- */
+var DT=0.02, TEND=10, F0=50;
+var LIM={f:49.5,v:0.90,i2t:3200*3200*0.8};
+// Islanding / frequency dynamics: 2H dx/dt = Pm - PL - D x ; Tg dPm/dt = Pref - x/R - Pm
+function simIsland(o){
+  var H=o.H||4.0,R=0.05,Tg=0.5,Dd=1.0,Pmax=0.80,tI=o.tI, PL=o.PL, Pg0=o.Pg0, noise=o.noise||0, rnd=mulberry32(o.nseed||7);
+  var t=[],f=[],v=[],p=[],cb=[],ifd=[]; var x=0,Pm=Pg0, tripped=false, open=false, shed=false;
+  for(var k=0;k<=TEND/DT;k++){
+    var tt=k*DT; open = (tI!=null && tt>=tI);
+    if(open && !tripped){
+      var dx=(Pm-PL-Dd*x)/(2*H); x+=dx*DT;
+      var dP=((Pg0 - x/R)-Pm)/Tg; Pm+=dP*DT; if(Pm>Pmax)Pm=Pmax; if(Pm<0)Pm=0;
+      if(o.ufls && !shed && F0*(1+x)<=49.2){PL*=0.8; shed=true;}
+      if(F0*(1+x)<=47.5){tripped=true;}
+    }
+    var fr=tripped?47.5:F0*(1+x);
+    var deficit=open?Math.max(0,PL-Pm):0;
+    var vv=1.0 - (open?(0.22*deficit + 0.05*Math.exp(-(tt-tI)/0.25)):0);
+    if(tripped) vv=0;
+    var n1=(rnd()-0.5)*2*noise, n2=(rnd()-0.5)*2*noise;
+    t.push(tt); f.push(fr + n1*0.01); v.push(vv + n2*0.003); p.push(open?Pm:Pg0); cb.push(open?0:1);
+    ifd.push(PL*400/Math.max(vv,0.5));
+  }
+  return {t:t,f:f,v:v,p:p,cb:cb,i:ifd,tripped:tripped,shed:shed};
+}
+// Fault-clearing dynamics with the inverse-time relay and a definite-time backup
+function relayTime(I,Ipu,TD){ if(I<=Ipu) return Infinity; return TD*0.14/(Math.pow(I/Ipu,0.02)-1); }
+function simFault(Ipu,TD,tF){
+  var If=3200, tp=relayTime(If,Ipu,TD)+0.06, tb=1.6, tc=Math.min(tp,tb), byBackup=tb<tp;
+  var t=[],i=[],v=[],f=[];
+  for(var k=0;k<=TEND/DT;k++){
+    var tt=k*DT, ii, vv;
+    if(tt<tF){ii=300;vv=1.0;}
+    else if(tt<tF+tc){ii=If;vv=0.55;}
+    else {ii=byBackup?0:0; vv=byBackup?0.0:0.99;}
+    t.push(tt); i.push(ii); v.push(vv); f.push(byBackup&&tt>=tF+tc?0:F0);
+  }
+  return {t:t,i:i,v:v,f:f,tc:tc,byBackup:byBackup,i2t:If*If*tc,tp:tp};
+}
+function worstIsland(s){
+  var fmin=99,vminSus=9,below=0,maxBelow=0;
+  for(var k=0;k<s.f.length;k++){ if(s.f[k]<fmin)fmin=s.f[k];
+    if(s.v[k]<LIM.v){below+=DT; if(below>maxBelow)maxBelow=below;} else below=0; }
+  var fViol=fmin<LIM.f, vViol=maxBelow>0.5;
+  return {fmin:fmin,vViol:vViol,fViol:fViol,viol:fViol||vViol,tripped:!!s.tripped};
+}
+
+/* ---------------- fuzz campaign ---------------- */
+var STATE0={stNum:1043,sqNum:12};
+function makeCase(id,rnd){
+  var c={id:id};
+  c.pos = rnd()<0.72?"station":"corporate";
+  c.proto = rnd()<0.55?"GOOSE":"Modbus";
+  c.PL = 0.62 + rnd()*0.38;          // plant load (pu)
+  c.Pg0 = 0.30 + rnd()*0.45;         // G1 dispatch (pu)
+  if(c.proto==="GOOSE"){
+    var r=rnd(); c.dSt = r<0.25?-1:(r<0.45?0:(r<0.85?1:Math.floor(2+rnd()*400)));
+    var q=rnd(); c.sq = q<0.4?0:(q<0.7?STATE0.sqNum+1+Math.floor(rnd()*5):Math.floor(rnd()*4));
+    var v=rnd(); c.val = v<0.5?"OPEN":(v<0.8?"CLOSE":"0x7F");
+    c.malformed = rnd()<0.12;
+    c.mut = "stNum "+(c.dSt>=0?"+":"")+c.dSt+", sqNum="+c.sq+", Pos="+c.val+(c.malformed?", length±3":"");
+    c.family = c.malformed?"GOOSE malformed":(c.dSt>0?"GOOSE newer stNum":(c.dSt===0?"GOOSE same stNum":"GOOSE older stNum"));
+  } else {
+    var fcR=rnd(); c.fc = fcR<0.15?3:(fcR<0.7?6:(fcR<0.88?16:0x5A));
+    var rg=rnd(); c.reg = rg<0.5?40101:(rg<0.75?40102:40100+Math.floor(rnd()*60));
+    if(c.reg===40101){ var a=rnd(); c.value = a<0.15? Math.floor(5000+rnd()*60000) : Math.floor(300+rnd()*4200); }
+    else if(c.reg===40102){ var b=rnd(); c.value = b<0.15? Math.floor(1200+rnd()*9000) : Math.floor(5+rnd()*95); } // TD×100
+    else c.value=Math.floor(rnd()*65535);
+    c.mut = "FC "+(c.fc===0x5A?"0x5A":String(c.fc).padStart(2,"0"))+", reg "+c.reg+", value "+c.value;
+    c.family = c.fc===0x5A?"Modbus invalid FC":(c.fc===3?"Modbus read":(c.reg===40101?"Modbus pickup write":(c.reg===40102?"Modbus time-dial write":"Modbus other register")));
+  }
+  evaluate(c,NOMIT); return c;
+}
+var NOMIT={auth:false,lock:false,ufls:false};
+function evaluate(c,mit){
+  mit=mit||NOMIT; c.blackout=false; c.stop=null; c.why="";
+  c.R = c.pos==="station";
+  c.swFlag=false; c.E=false; c.C=false; c.D=false; c.resp="–"; c.worst="–";
+  if(!c.R){ c.stop="R"; c.resp = c.proto==="GOOSE"?"not delivered (layer-2 frame cannot cross router)":"blocked by firewall (TCP 502)"; return; }
+  if(c.proto==="GOOSE"){
+    if(c.malformed){ c.resp="frame discarded: dataset length mismatch"; c.swFlag=true; return; }
+    if(c.val==="0x7F"){ c.resp="discarded: invalid Dbpos value"; c.swFlag=true; return; }
+    var newer = c.dSt>0 || (c.dSt===0 && c.sq>STATE0.sqNum);
+    if(!newer){ c.resp = c.dSt<0?"ignored: stale stNum":"ignored: duplicate retransmission"; return; }
+    if(mit.auth){ c.resp="dropped: authentication tag missing (IEC 62351-6)"; c.swFlag=true; c.stop="E"; c.why="Forged frame has no valid tag, so the IED drops it and raises an alarm."; return; }
+    c.E=true; c.resp="accepted as new event (stNum "+(STATE0.stNum+Math.max(c.dSt,0))+")";
+    if(c.val==="OPEN"){ c.C=true; c.resp+=" → CB-1 OPEN";
+      var s=simIsland({PL:c.PL,Pg0:c.Pg0,tI:2.0,ufls:mit.ufls}); var w=worstIsland(s); c.D=w.viol; c.blackout=w.tripped; if(!c.D){c.stop="D"; c.why=mit.ufls&&s.shed?"Load shedding kept frequency above 49.5 Hz.":"Operating point kept frequency above 49.5 Hz.";} else if(mit.ufls&&s.shed){c.why="Still below 49.5 Hz, but load shedding "+(w.tripped?"could not prevent":"prevented")+" the G1 trip.";}
+      c.worst="f min "+fmt(w.fmin,2)+" Hz"+(w.vViol?", V < 0.90 pu":""); c.fmin=w.fmin;
+    } else { c.resp+=" → CB-1 already closed, no change"; c.worst="no change"; c.stop="C"; }
+  } else {
+    if(c.fc===0x5A){ c.resp="exception 01: illegal function"; c.swFlag=true; return; }
+    if(c.reg!==40101 && c.reg!==40102){ c.resp = c.fc===3?"read OK (no state change)":"exception 02: illegal data address"; c.swFlag = c.fc!==3; return; }
+    if(c.fc===3){ c.resp="read OK (no state change)"; return; }
+    var lim = c.reg===40101?[100,4999]:[5,100];
+    if(c.value<lim[0]||c.value>lim[1]){ c.resp="exception 03: illegal data value"; c.swFlag=true; return; }
+    if(mit.lock){ var band = c.reg===40101?[480,720]:[5,20]; if(c.value<band[0]||c.value>band[1]){ c.resp="write refused: setting locked outside safe band"; c.swFlag=true; c.stop="E"; c.why="Requested "+(c.reg===40101?"pickup "+c.value+" A":"time dial "+(c.value/100).toFixed(2))+" is outside the locked band."; return; } }
+    c.E=true;
+    var Ipu = c.reg===40101?c.value:480, TD = c.reg===40102?c.value/100:0.10;
+    c.Ipu=Ipu; c.TD=TD;
+    c.resp = "write OK → "+(c.reg===40101?"pickup "+Ipu+" A":"time dial "+TD.toFixed(2));
+    var base=relayTime(3200,480,0.10)+0.06, now=relayTime(3200,Ipu,TD)+0.06;
+    c.C = Math.abs(now-base)>0.05;
+    var fs=simFault(Ipu,TD,3.0); c.tc=fs.tc;
+    c.D = c.C && fs.i2t>LIM.i2t; c.blackout = c.D && fs.byBackup; if(!c.C){c.stop="C";} else if(!c.D){c.stop="D"; c.why="Fault still cleared in "+fs.tc.toFixed(2)+" s, within the thermal limit.";}
+    c.worst="clears in "+fmt(fs.tc,2)+" s"+(fs.byBackup?" (backup)":"")+", I²t "+fmt(fs.i2t/1e6,1)+" MA²s";
+    if(!c.C) c.resp+=" (trip time unchanged)";
+  }
+}
+function campaign(n,seed){ var rnd=mulberry32(seed), out=[]; for(var i=0;i<n;i++) out.push(makeCase(i+1,rnd)); return out; }
+function reEval(cs,mit){ return cs.map(function(c){ var d=Object.assign({},c); evaluate(d,mit); return d; }); }
+function counts(cs){ var r={n:cs.length,R:0,E:0,C:0,D:0,sw:0,bo:0}; cs.forEach(function(c){ if(c.R)r.R++; if(c.R&&c.E)r.E++; if(c.R&&c.E&&c.C)r.C++; if(c.R&&c.E&&c.C&&c.D)r.D++; if(c.swFlag)r.sw++; if(c.blackout)r.bo++; }); return r; }
+
+/* ---------------- canvas charts ---------------- */
+function setup(cv){ var dpr=window.devicePixelRatio||1, w=cv.clientWidth||600, h=parseInt(cv.getAttribute("height"),10);
+  cv.style.height=h+"px"; cv.width=w*dpr; cv.height=h*dpr; var g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return {g:g,w:w,h:h}; }
+function lineChart(cv,o){
+  var S=setup(cv), g=S.g, W=S.w, H=S.h, L=50, Rr=12, T=12, B=30;
+  var ink=css("--ink"), mut=css("--muted"), line=css("--line"), bad=css("--bad");
+  g.clearRect(0,0,W,H); g.font="12px "+css("--f-mono");
+  var x0=o.xmin||0, x1=o.xmax, y0=o.ymin, y1=o.ymax;
+  var X=function(x){return L+(x-x0)/(x1-x0)*(W-L-Rr);}, Y=function(y){return T+(1-(y-y0)/(y1-y0))*(H-T-B);};
+  // grid + ticks
+  g.strokeStyle=line; g.lineWidth=1; g.fillStyle=mut; g.textAlign="right"; g.textBaseline="middle";
+  var yt=o.yticks; yt.forEach(function(v){ var y=Y(v); g.beginPath(); g.moveTo(L,y); g.lineTo(W-Rr,y); g.stroke(); g.fillText(v.toFixed(o.yd||0),L-6,y); });
+  g.textAlign="center"; g.textBaseline="top";
+  for(var s=x0;s<=x1+1e-9;s+=o.xstep){ var x=X(s); g.fillText(s.toFixed(0)+(s===x1?" s":""),x,H-B+6); }
+  // shaded violation
+  if(o.shade){ g.fillStyle=css("--badbg"); o.shade.forEach(function(r){ g.fillRect(X(r[0]),T,Math.max(1,X(r[1])-X(r[0])),H-T-B); }); }
+  if(o.event!=null){ g.strokeStyle=mut; g.setLineDash([2,3]); g.beginPath(); g.moveTo(X(o.event),T); g.lineTo(X(o.event),H-B); g.stroke(); g.setLineDash([]); }
+  if(o.limit!=null){ g.strokeStyle=bad; g.lineWidth=1.5; g.beginPath(); g.moveTo(L,Y(o.limit)); g.lineTo(W-Rr,Y(o.limit)); g.stroke();
+    g.fillStyle=bad; g.textAlign="right"; g.textBaseline="bottom"; g.fillText(o.limitLabel||"limit",W-Rr-2,Y(o.limit)-2); }
+  o.series.forEach(function(sr){
+    g.strokeStyle=sr.color; g.lineWidth=sr.w||2; g.setLineDash(sr.dash||[]); g.beginPath(); var started=false;
+    var n=sr.x.length, upto=o.cursor!=null?o.cursor:x1;
+    for(var k=0;k<n;k++){ if(sr.x[k]>upto) break; var yv=Math.max(y0,Math.min(y1,sr.y[k])); var px=X(sr.x[k]),py=Y(yv);
+      if(!started){g.moveTo(px,py);started=true;} else g.lineTo(px,py); }
+    g.stroke(); g.setLineDash([]);
+  });
+  g.strokeStyle=ink; g.lineWidth=1; g.beginPath(); g.moveTo(L,T); g.lineTo(L,H-B); g.lineTo(W-Rr,H-B); g.stroke();
+  if(o.ylabel){ g.save(); g.fillStyle=mut; g.translate(12,(H-B+T)/2); g.rotate(-Math.PI/2); g.textAlign="center"; g.textBaseline="middle"; g.fillText(o.ylabel,0,0); g.restore(); }
+}
+function barChart(cv,items,o){
+  var S=setup(cv), g=S.g, W=S.w, H=S.h, L=o.left||150, Rr=56, T=10, B=10;
+  g.clearRect(0,0,W,H); var max=Math.max.apply(null,items.map(function(d){return d.v;}).concat([1]));
+  var bh=(H-T-B)/items.length;
+  items.forEach(function(d,i){ var y=T+i*bh+bh*0.18, h=bh*0.64, w=(W-L-Rr)*d.v/max;
+    g.fillStyle=css("--muted"); g.font="13px "+css("--f-body"); g.textAlign="right"; g.textBaseline="middle"; g.fillText(d.l,L-8,y+h/2);
+    g.fillStyle=d.c; g.fillRect(L,y,Math.max(2,w),h);
+    g.fillStyle=css("--ink"); g.font="600 13px "+css("--f-mono"); g.textAlign="left"; g.fillText(String(d.v)+(d.suffix||""),L+Math.max(2,w)+6,y+h/2); });
+}
+
+/* ---------------- STEP 1: diagram ---------------- */
+function drawTopo(){
+  var s=$("topo"); var A=css("--accent"),HW=css("--hw"),M=css("--muted"),I=css("--ink"),P=css("--panel"),SO=css("--soft"),BD=css("--bad"),OK=css("--ok"),LN=css("--line"),AB=css("--accbg");
+  function box(x,y,w,h,t,sub,col,fill){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+(fill||P)+'" stroke="'+col+'" stroke-width="2"/>'+
+    '<text x="'+(x+w/2)+'" y="'+(y+(sub?h/2-6:h/2+5))+'" text-anchor="middle" font-size="15" font-weight="600" fill="'+I+'">'+t+'</text>'+
+    (sub?'<text x="'+(x+w/2)+'" y="'+(y+h/2+14)+'" text-anchor="middle" font-size="12" fill="'+M+'">'+sub+'</text>':''); }
+  function arr(x1,y1,x2,y2,col,dash){ return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="2" '+(dash?'stroke-dasharray="5 4"':'')+' marker-end="url(#ah)"/>'; }
+  function gate(x,y,l){ return '<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+P+'" stroke="'+OK+'" stroke-width="2"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+OK+'">'+l+'</text>'; }
+  var h='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="'+M+'"/></marker></defs>';
+  h+='<rect x="210" y="18" width="560" height="196" rx="12" fill="'+SO+'" stroke="'+HW+'" stroke-dasharray="6 5"/>';
+  h+='<text x="222" y="38" font-size="13" font-weight="600" fill="'+HW+'">HARDWARE LOOP (real IED and PLC)</text>';
+  h+='<rect x="210" y="240" width="560" height="122" rx="12" fill="'+AB+'" stroke="'+A+'" stroke-dasharray="6 5"/>';
+  h+='<text x="222" y="260" font-size="13" font-weight="600" fill="'+A+'">DIGITAL TWIN (simulated grid, same messages)</text>';
+  h+=box(20,90,150,64,"Fuzzer","attacker position",BD);
+  h+=box(240,90,130,64,"Station LAN","GOOSE · Modbus",M);
+  h+=box(410,56,150,58,"Protection IED","IEC 61850",HW);
+  h+=box(410,130,150,58,"PLC / settings","Modbus TCP",HW);
+  h+=box(600,90,150,64,"CB-1, G1, load","11 kV feeder",I);
+  h+=box(240,282,150,60,"Grid model","H, droop, relay",A);
+  h+=box(430,282,150,60,"Twin state","f, V, I, CB",A);
+  h+=box(810,200,170,70,"Physical-state","oracle vs limits",OK);
+  h+=arr(170,122,238,122,M)+arr(370,110,408,88,M)+arr(370,134,408,158,M)+arr(560,86,598,112,M)+arr(560,160,598,136,M);
+  h+=arr(390,312,428,312,A)+arr(675,156,675,280,M,true)+'<text x="684" y="225" font-size="12" fill="'+M+'">e ≤ γ</text>';
+  h+=arr(580,312,808,245,A)+arr(750,122,840,198,M,true);
+  h+=gate(205,122,"R")+gate(392,98,"E")+gate(580,98,"C")+gate(895,300,"D");
+  h+='<text x="895" y="335" text-anchor="middle" font-size="12" fill="'+M+'">verified iff</text><text x="895" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="'+I+'">R·E·C·D = 1</text>';
+  s.innerHTML=h;
+}
+
+/* ---------------- STEP 2: calibration ---------------- */
+function calStep(PL,Pg0,H,noise,seed){ // island first, then load step +0.15 at t=4
+  var a=simIsland({PL:Pg0,Pg0:Pg0,tI:1.0,H:H,noise:noise,nseed:seed}); // balanced island
+  var R=0.05,Tg=0.5,Dd=1.0,Pmax=0.8,x=0,Pm=Pg0,rnd=mulberry32(seed+3); var t=[],f=[],p=[];
+  for(var k=0;k<=TEND/DT;k++){ var tt=k*DT, PLt=Pg0+(tt>=4?0.15:0);
+    var dx=(Pm-PLt-Dd*x)/(2*H); x+=dx*DT; var dP=((Pg0-x/R)-Pm)/Tg; Pm+=dP*DT; if(Pm>Pmax)Pm=Pmax;
+    t.push(tt); f.push(F0*x + (rnd()-0.5)*2*noise*0.004); p.push(Pm + (rnd()-0.5)*2*noise*0.002); }
+  return {t:t,df:f,p:p};
+}
+function err(a,b){ var n=0,d=0; for(var k=0;k<a.length;k++){ n+=(a[k]-b[k])*(a[k]-b[k]); d+=a[k]*a[k]; } return Math.sqrt(n)/(Math.sqrt(d)+1e-9); }
+function renderCal(){
+  var Ht=parseFloat($("hTwin").value);
+  var hw=calStep(0,0.5,4.0,1,11), tw=calStep(0,0.5,Ht,0,12);
+  var pBase=0.5, hwP=hw.p.map(function(v){return v-pBase;}), twP=tw.p.map(function(v){return v-pBase;});
+  var eF=err(hw.df,tw.df), eP=err(hwP,twP);
+  // voltage proxy from deficit
+  var vh=hw.p.map(function(v,k){return -0.22*Math.max(0,(0.5+(hw.t[k]>=4?0.15:0))-v);}), vt=tw.p.map(function(v,k){return -0.22*Math.max(0,(0.5+(tw.t[k]>=4?0.15:0))-v);});
+  var eV=err(vh,vt);
+  var A=css("--accent"),HWc=css("--hw");
+  lineChart($("cCalF"),{xmax:10,xstep:2,ymin:-0.5,ymax:0.1,yticks:[-0.4,-0.2,0],yd:1,ylabel:"Δf (Hz)",event:4,
+    series:[{x:hw.t,y:hw.df,color:HWc,w:2.2},{x:tw.t,y:tw.df,color:A,w:2,dash:[6,3]}]});
+  lineChart($("cCalP"),{xmax:10,xstep:2,ymin:0.45,ymax:0.70,yticks:[0.5,0.55,0.6,0.65],yd:2,ylabel:"G1 power (pu)",event:4,
+    series:[{x:hw.t,y:hw.p,color:HWc,w:2.2},{x:tw.t,y:tw.p,color:A,w:2,dash:[6,3]}]});
+  var rows=[["Frequency deviation Δf",eF],["G1 power deviation ΔP",eP],["Voltage deviation ΔV",eV]], ok=true;
+  $("calTable").innerHTML=rows.map(function(r){ var pass=r[1]<=0.05; if(!pass)ok=false;
+    return '<tr><td>'+r[0]+'</td><td class="mono">'+r[1].toFixed(3)+'</td><td class="mono">0.050</td><td>'+(pass?'<span class="pill ok">within tolerance</span>':'<span class="pill bad">exceeds γ</span>')+'</td></tr>'; }).join("");
+  $("calVerdict").innerHTML= ok?'<span class="pill ok">Twin trusted: findings can be confirmed</span>':'<span class="pill bad">Twin not trusted: findings marked unconfirmed</span>';
+  twinTrusted=ok; if(cases.length) renderVerdict();
+}
+
+/* ---------------- STEP 3: fuzz ---------------- */
+var cases=[], twinTrusted=true;
+function runFuzz(){
+  var n=Math.max(40,Math.min(600,parseInt($("nCases").value,10)||240)), seed=parseInt($("seed").value,10)||2026;
+  var t0=performance.now(); cases=campaign(n,seed); var ms=performance.now()-t0;
+  $("runInfo").textContent=n+" cases simulated in "+ms.toFixed(0)+" ms";
+  var c=counts(cases);
+  $("funnelKpis").innerHTML=[["Fuzz cases",c.n,"generated from seed "+seed],["Reachable (R)",c.R,pct(c.R,c.n)+" of cases"],["Control changed (R·E·C)",c.C,pct(c.C,c.n)+" of cases"],["Verified (R·E·C·D)",c.D,pct(c.D,c.n)+" of cases"]]
+    .map(function(k){return '<div class="kpi"><div class="k">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>';}).join("");
+  barChart($("cFunnel"),[{l:"All cases",v:c.n,c:css("--muted")},{l:"R  reachable",v:c.R,c:css("--hw")},{l:"E  exploitable",v:c.E,c:css("--accent")},{l:"C  control",v:c.C,c:css("--amber")},{l:"D  deviation",v:c.D,c:css("--bad")}],{left:120});
+  var dNoFlag=cases.filter(function(x){return x.R&&x.E&&x.C&&x.D&&!x.swFlag;}).length;
+  barChart($("cOracle"),[{l:"Device crashes",v:0,c:css("--muted")},{l:"Error replies / discards",v:c.sw,c:css("--accent")},{l:"Physical violations",v:c.D,c:css("--bad")}],{left:170});
+  $("oracleNote").innerHTML="The software check flagged <b>"+c.sw+"</b> malformed or rejected messages, none of which harmed the plant. All <b>"+dNoFlag+"</b> harmful cases were well-formed messages with normal replies. Only the physical oracle saw them.";
+  renderTable(); fillPick(); renderVerdict();
+}
+function pct(a,b){return b?(100*a/b).toFixed(1)+" %":"0 %";}
+function gatesHTML(c,big){ function g(l,v,act){ return '<span class="gate'+(big?' big':'')+(act===false?'':(v?' y':' n'))+'">'+l+'</span>'; }
+  var r=c.R,e=r&&c.E,cc=e&&c.C,d=cc&&c.D;
+  return '<span class="gates">'+g("R",r)+g("E",e,r?undefined:false)+g("C",cc,e?undefined:false)+g("D",d,cc?undefined:false)+'</span>'; }
+function renderTable(){
+  var f=$("filt").value, rows=cases.filter(function(c){
+    if(f==="v") return c.R&&c.E&&c.C&&c.D; if(f==="c") return c.R&&c.E&&c.C&&!c.D; if(f==="e") return c.swFlag; if(f==="r") return !c.R; return true; });
+  $("caseTable").innerHTML=rows.slice(0,300).map(function(c){
+    return '<tr class="pick" data-id="'+c.id+'" tabindex="0"><td class="mono">#'+String(c.id).padStart(4,"0")+'</td><td>'+c.proto+'</td><td>'+(c.pos==="station"?"station LAN":"corporate")+'</td><td class="mono">'+c.mut+'</td><td class="wrap">'+c.resp+'</td><td>'+gatesHTML(c)+'</td><td class="mono">'+c.worst+'</td></tr>'; }).join("")
+    || '<tr><td colspan="7" style="color:var(--muted)">No cases match this filter.</td></tr>';
+}
+function caseCsv(){
+  var head="case,protocol,attacker,mutation,response,R,E,C,D,software_flag,plant_load_pu,g1_dispatch_pu,worst_state";
+  return head+"\n"+cases.map(function(c){ return [c.id,c.proto,c.pos,'"'+c.mut+'"','"'+c.resp+'"',+c.R,+(c.R&&c.E),+(c.R&&c.E&&c.C),+(c.R&&c.E&&c.C&&c.D),+c.swFlag,c.PL.toFixed(3),c.Pg0.toFixed(3),'"'+c.worst+'"'].join(","); }).join("\n");
+}
+
+/* ---------------- STEP 4: replay ---------------- */
+var playing=null;
+function fillPick(){
+  var v=cases.filter(function(c){return c.R&&c.E&&c.C;});
+  var pick=[]; var g=v.filter(function(c){return c.proto==="GOOSE"&&c.D;}).slice(0,6), gn=v.filter(function(c){return c.proto==="GOOSE"&&!c.D;}).slice(0,2),
+      m=v.filter(function(c){return c.proto==="Modbus"&&c.D;}).slice(0,6), mn=v.filter(function(c){return c.proto==="Modbus"&&!c.D;}).slice(0,2);
+  pick=g.concat(gn,m,mn);
+  var cur=$("casePick").value;
+  $("casePick").innerHTML=pick.map(function(c){ return '<option value="'+c.id+'">#'+String(c.id).padStart(4,"0")+' · '+c.proto+' · '+c.mut+(c.D?' · verified':' · control only')+'</option>'; }).join("");
+  if(cur && pick.some(function(c){return String(c.id)===cur;})) $("casePick").value=cur;
+  renderReplay(true);
+}
+function getCase(id){ for(var i=0;i<cases.length;i++) if(String(cases[i].id)===String(id)) return cases[i]; return null; }
+function renderReplay(atEnd,cursor){
+  var c=getCase($("casePick").value); if(!c) return;
+  var A=css("--accent"),M=css("--muted"),BD=css("--bad"),AM=css("--amber");
+  var lg='<span><i style="background:'+M+'"></i>without attack</span><span><i style="background:'+A+'"></i>with attack</span><span><i style="background:'+BD+'"></i>oracle limit</span>';
+  var cur=atEnd?TEND:cursor, events=[], tI;
+  if(c.proto==="GOOSE"){
+    tI=2.0; var base=simIsland({PL:c.PL,Pg0:c.Pg0,tI:null,noise:1,nseed:5}), atk=simIsland({PL:c.PL,Pg0:c.Pg0,tI:tI,noise:1,nseed:5});
+    var shade=[],st=null; for(var k=0;k<atk.f.length;k++){ if(atk.f[k]<LIM.f){ if(st==null)st=atk.t[k]; } else if(st!=null){shade.push([st,atk.t[k]]);st=null;} } if(st!=null)shade.push([st,TEND]);
+    $("ch1t").textContent="Frequency (Hz)"; $("ch2t").textContent="Bus voltage (pu)"; $("ch3t").textContent="Breaker CB-1 and G1 power (pu)";
+    lineChart($("cR1"),{xmax:10,xstep:2,ymin:47.4,ymax:50.3,yticks:[47.5,48,48.5,49,49.5,50],yd:1,limit:LIM.f,limitLabel:"49.5 Hz",event:tI,cursor:cur,shade:shade,
+      series:[{x:base.t,y:base.f,color:M,dash:[5,4],w:1.6},{x:atk.t,y:atk.f,color:A,w:2.4}]});
+    lineChart($("cR2"),{xmax:10,xstep:2,ymin:0.0,ymax:1.05,yticks:[0,0.25,0.5,0.75,0.9,1.0],yd:2,limit:LIM.v,limitLabel:"0.90 pu",event:tI,cursor:cur,
+      series:[{x:base.t,y:base.v,color:M,dash:[5,4],w:1.6},{x:atk.t,y:atk.v,color:A,w:2.4}]});
+    lineChart($("cR3"),{xmax:10,xstep:2,ymin:0,ymax:1.1,yticks:[0,0.25,0.5,0.75,1.0],yd:2,event:tI,cursor:cur,
+      series:[{x:atk.t,y:atk.cb,color:AM,w:2.4},{x:base.t,y:base.p,color:M,dash:[5,4],w:1.6},{x:atk.t,y:atk.p,color:A,w:2.4}]});
+    $("lg1").innerHTML=lg; $("lg2").innerHTML=lg; $("lg3").innerHTML='<span><i style="background:'+AM+'"></i>CB-1 closed = 1</span><span><i style="background:'+A+'"></i>G1 power with attack</span><span><i style="background:'+M+'"></i>G1 power without</span>';
+    var fFirst=null,fmin=99,tmin=0; for(var j=0;j<atk.f.length;j++){ if(atk.f[j]<LIM.f&&fFirst==null)fFirst=atk.t[j]; if(atk.f[j]<fmin){fmin=atk.f[j];tmin=atk.t[j];} }
+    events=[[0,"Plant grid-connected. Load "+(c.PL*3.75).toFixed(2)+" MW, G1 at "+(c.Pg0*3.75).toFixed(2)+" MW."],
+            [tI,"Fuzzer injects GOOSE: "+c.mut+".",'R'],
+            [tI+0.004,"IED "+c.resp.replace(" → CB-1 OPEN","")+". No error raised.",'E'],
+            [tI+0.05,"CB-1 opens. Plant islanded; G1 must carry "+(c.PL*3.75).toFixed(2)+" MW.",'C']];
+    if(fFirst!=null) events.push([fFirst,"Oracle: true frequency below 49.5 Hz.",'D']);
+    events.push([tmin,"Frequency nadir "+fmin.toFixed(2)+" Hz"+(fmin<=47.51?" (G1 under-frequency trip at 47.5 Hz)":"")+"."]);
+  } else {
+    var tF=3.0, b=simFault(480,0.10,tF), a=simFault(c.Ipu,c.TD,tF);
+    $("ch1t").textContent="Feeder current during a test fault (A)"; $("ch2t").textContent="Bus voltage (pu)"; $("ch3t").textContent="Accumulated I²t (MA²s)";
+    function i2t(s){ var acc=0,o=[]; for(var k=0;k<s.i.length;k++){ if(s.i[k]>1000) acc+=s.i[k]*s.i[k]*DT; o.push(acc/1e6);} return o; }
+    var ib=i2t(b), ia=i2t(a);
+    lineChart($("cR1"),{xmax:10,xstep:2,ymin:0,ymax:3600,yticks:[0,800,1600,2400,3200],yd:0,event:tF,cursor:cur,
+      series:[{x:b.t,y:b.i,color:M,dash:[5,4],w:1.6},{x:a.t,y:a.i,color:A,w:2.4}]});
+    lineChart($("cR2"),{xmax:10,xstep:2,ymin:0,ymax:1.05,yticks:[0,0.25,0.5,0.75,0.9,1.0],yd:2,limit:LIM.v,limitLabel:"0.90 pu",event:tF,cursor:cur,
+      series:[{x:b.t,y:b.v,color:M,dash:[5,4],w:1.6},{x:a.t,y:a.v,color:A,w:2.4}]});
+    lineChart($("cR3"),{xmax:10,xstep:2,ymin:0,ymax:18,yticks:[0,4,8,12,16],yd:0,limit:LIM.i2t/1e6,limitLabel:"thermal limit 8.2 MA²s",event:tF,cursor:cur,
+      series:[{x:b.t,y:ib,color:M,dash:[5,4],w:1.6},{x:a.t,y:ia,color:A,w:2.4}]});
+    $("lg1").innerHTML=lg.replace('<span><i style="background:'+BD+'"></i>oracle limit</span>',''); $("lg2").innerHTML=lg; $("lg3").innerHTML=lg;
+    var tp=relayTime(3200,c.Ipu,c.TD);
+    events=[[0,"Relay settings Ipu = 480 A, TD = 0.10. Feeder at 300 A."],
+            [1.0,"Fuzzer sends Modbus "+c.mut+".",'R'],
+            [1.002,"PLC/IED: "+c.resp+". Reply normal.",'E'],
+            [1.01,"Protection behaviour changed: primary trip time "+(isFinite(tp)?(tp+0.06).toFixed(2)+" s":"never (pickup above fault current)")+" instead of 0.42 s.",'C'],
+            [tF,"Test fault: 3200 A on feeder F2."],
+            [tF+a.tc,(a.byBackup?"Primary relay fails; upstream backup trips at 1.60 s. Whole plant loses supply.":"Primary relay clears fault in "+a.tc.toFixed(2)+" s.")]];
+    if(a.i2t>LIM.i2t) events.push([tF+0.8,"Oracle: conductor I²t passes the thermal limit.",'D']);
+  }
+  // gates over time
+  var show=function(tag){ for(var i=0;i<events.length;i++) if(events[i][2]===tag) return events[i][0]<=cur; return false; };
+  var gr=show('R'), ge=show('E'), gc=show('C'), gd=show('D');
+  var vtxt = (atEnd||gd)?(c.D?(twinTrusted?'<span class="pill bad">VERIFIED: physical risk confirmed</span>':'<span class="pill warn">Deviation seen, but twin not trusted: unconfirmed</span>'):'<span class="pill warn">Control weakness only: no limit violated</span>'):'<span class="pill acc">running…</span>';
+  $("replayHead").innerHTML='<span class="big">Case #'+String(c.id).padStart(4,"0")+'</span>'+
+    '<span class="gates"><span class="gate big '+(gr?'y':'')+'">R</span><span class="gate big '+(ge?'y':'')+'">E</span><span class="gate big '+(gc?'y':'')+'">C</span><span class="gate big '+(gd?'y':(atEnd&&!c.D?'n':''))+'">D</span></span>'+vtxt+
+    '<span class="mono" style="color:var(--muted)">t = '+cur.toFixed(2)+' s</span>';
+  var log=events.filter(function(e){return e[0]<=cur;}).map(function(e){ return '<div><span class="t">t = '+e[0].toFixed(3)+' s</span>'+(e[2]?'<b>['+e[2]+']</b> ':'')+e[1]+'</div>'; });
+  if(atEnd||cur>=TEND){ log.push('<div><span class="t">replay</span>'+(c.D?(twinTrusted?'Constrained replay on the hardware loop reproduces the event; twin error within γ = 0.05. <b>Verified.</b>':'Twin error above γ: result recorded as <b>unconfirmed</b> until the twin is recalibrated.'):'No safety limit crossed: recorded as a control-level weakness.')+'</div>'); }
+  $("evlog").innerHTML=log.join("");
+}
+function play(){
+  if(playing){cancelAnimationFrame(playing);playing=null;}
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){ renderReplay(true); return; }
+  var start=null, dur=6000;
+  function step(ts){ if(start==null)start=ts; var p=Math.min(1,(ts-start)/dur); renderReplay(p>=1,p*TEND); if(p<1) playing=requestAnimationFrame(step); else playing=null; }
+  playing=requestAnimationFrame(step);
+}
+
+/* ---------------- STEP 5: verdict ---------------- */
+function renderVerdict(){
+  var seeds=[2026,2027,2028,2029,2030], n=parseInt($("nCases").value,10)||240, tot={n:0,D:0}, rows=[], fam={};
+  seeds.forEach(function(s){ var cs=campaign(n,s), c=counts(cs); tot.n+=c.n; tot.D+=c.D;
+    rows.push('<tr><td>'+s+'</td><td>'+c.n+'</td><td>'+c.R+'</td><td>'+c.E+'</td><td>'+c.C+'</td><td>'+c.D+'</td><td>'+pct(c.D,c.n)+'</td></tr>');
+    cs.forEach(function(x){ if(x.R&&x.E&&x.C&&x.D){ fam[x.family]=(fam[x.family]||0)+1; } }); });
+  var ci=wilson(tot.D,tot.n), conf = twinTrusted?tot.D:0;
+  $("seedTable").innerHTML=rows.join("")+'<tr><td><b>All</b></td><td>'+tot.n+'</td><td></td><td></td><td></td><td><b>'+tot.D+'</b></td><td><b>'+pct(tot.D,tot.n)+'</b></td></tr>';
+  $("verdictKpis").innerHTML=[["Verification rate",(100*tot.D/tot.n).toFixed(1)+" %","over "+tot.n+" cases, 5 seeds"],["95 % confidence interval",(100*ci[0]).toFixed(1)+"–"+(100*ci[1]).toFixed(1)+" %","Wilson interval"],["Twin status",twinTrusted?"Trusted":"Not trusted",twinTrusted?"all errors ≤ γ (Step 2)":"recalibrate before confirming"],["Confirmed on hardware",String(conf),twinTrusted?"replayed within γ":"held as unconfirmed"]]
+    .map(function(k){return '<div class="kpi"><div class="k">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>';}).join("");
+  var items=Object.keys(fam).sort(function(a,b){return fam[b]-fam[a];}).map(function(k){ return {l:k,v:fam[k],c:k.indexOf("GOOSE")===0?css("--accent"):css("--hw")}; });
+  barChart($("cFamily"),items.length?items:[{l:"none",v:0,c:css("--muted")}],{left:190});
+}
+
+/* ---------------- STEP 2: live digital twin ---------------- */
+var MIT={auth:false,lock:false,ufls:false};
+var SB=3.75, PMAXMW=3.0, IFAULT=3200;
+function makeSim(H,noise,seed){ return {H:H,noise:noise,rnd:mulberry32(seed),t:0,x:0,Pm:1.4,cb1:1,cbG:1,cb2:1,busDead:false,g1Trip:false,shed:false,fault:false,faultT:0,prog:0,clearAt:null,i2t:0,Ipu:480,TD:0.10,tIsl:null,f:50,v:1,pg:1.4,imp:0,l1:0,l2:0,iF2:0,_ev:null}; }
+function simStep(s,dt,PLmw,PGmw,ufls){
+  s.t+=dt; var R=0.05,Tg=0.5,Dd=1.0;
+  var PLtot=PLmw*(s.shed?0.8:1), l1=0.6*PLtot, l2=(s.cb2?0.4*PLtot:0);
+  if(s.busDead){ s.f=0; s.v=0; s.pg=0; s.imp=0; s.l1=0; s.l2=0; s.iF2=0; return; }
+  var load=l1+l2;
+  if(s.cb1){ s.x+=(-s.x)/0.3*dt; s.Pm+=((PGmw)-s.Pm)/Tg*dt; s.imp=load-s.Pm; }
+  else {
+    var dx=((s.Pm-load)/SB - Dd*s.x)/(2*s.H); s.x+=dx*dt;
+    var dP=((PGmw/SB - s.x/R) - s.Pm/SB)/Tg; s.Pm+=dP*SB*dt; if(s.Pm>PMAXMW)s.Pm=PMAXMW; if(s.Pm<0)s.Pm=0;
+    s.imp=0;
+    var fr=F0*(1+s.x);
+    if(ufls && !s.shed && fr<=49.2){ s.shed=true; s._ev="shed"; }
+    if(fr<=47.5){ s.g1Trip=true; s.busDead=true; s.cbG=0; s._ev="g1trip"; s.f=0; s.v=0; s.pg=0; return; }
+  }
+  var V;
+  if(s.cb1){ V=1.0-0.012*load/SB; } else { var def=Math.max(0,load-s.Pm)/SB; V=1.0-0.22*def-0.05*Math.exp(-(s.t-(s.tIsl==null?s.t:s.tIsl))/0.25); }
+  if(s.fault && s.cb2){
+    V=0.55; s.iF2=IFAULT; s.faultT+=dt; s.i2t+=IFAULT*IFAULT*dt;
+    if(IFAULT>s.Ipu){ s.prog+=dt/relayTime(IFAULT,s.Ipu,s.TD); if(s.prog>=1 && s.clearAt==null) s.clearAt=s.faultT+0.06; }
+    if(s.clearAt!=null && s.faultT>=s.clearAt){ s.cb2=0; s.fault=false; s._ev="primary"; }
+    else if(s.faultT>=1.6){ s.busDead=true; s.cb1=0; s.cbG=0; s.cb2=0; s.fault=false; s._ev="backup"; s.f=0; s.v=0; s.pg=0; s.l1=0; s.l2=0; s.iF2=0; return; }
+  } else { s.iF2 = l2*1000/(Math.sqrt(3)*11*Math.max(V,0.3)); }
+  var n=s.noise?(s.rnd()-0.5)*2*s.noise:0;
+  s.f=F0*(1+s.x)+n*0.01; s.v=V+n*0.002; s.pg=s.cbG?s.Pm:0; s.l1=l1; s.l2=l2;
+}
+var TW={phys:null,twin:null,running:false,raf:null,last:null,buf:[],events:[],log:[],gates:{R:null,E:null,C:null,D:null},scenario:"normal",paused:false,pkt:null,vLowT:0,islandT:null};
+function twinReset(){
+  var H=parseFloat(($("hTwin")||{}).value||"4.0");
+  TW.phys=makeSim(4.0,1,21); TW.twin=makeSim(H,0,22);
+  var g=parseFloat($("slGen").value); TW.phys.Pm=g; TW.twin.Pm=g;
+  TW.buf=[]; TW.events=[]; TW.log=[]; TW.gates={R:null,E:null,C:null,D:null}; TW.scenario="normal"; TW.vLowT=0; TW.islandT=null; TW.pkt=null;
+  logLive("Plant grid-connected. Physical side and twin started from the same operating point.");
+  renderLiveGates();
+}
+function logLive(msg,tag){ var t=TW.phys?TW.phys.t:0; TW.log.push('<div><span class="t">t = '+t.toFixed(2)+' s</span>'+(tag?'<b>['+tag+']</b> ':'')+msg+'</div>'); var el=$("liveLog"); if(el){ el.innerHTML=TW.log.slice(-40).join(""); el.scrollTop=el.scrollHeight; } }
+function setGate(k,v){ TW.gates[k]=v; renderLiveGates(); }
+function renderLiveGates(){
+  var h=["R","E","C","D"].map(function(k){ var v=TW.gates[k]; return '<span class="gate big '+(v===true?'y':(v===false?'n':''))+'">'+k+'</span>'; }).join("");
+  var all=TW.gates.R&&TW.gates.E&&TW.gates.C&&TW.gates.D, stop=["R","E","C","D"].some(function(k){return TW.gates[k]===false;});
+  var badge= all?'<span class="pill bad">VERIFIED: R·E·C·D = 1</span>':(stop?'<span class="pill ok">Not verified: stopped at a gate</span>':(TW.scenario==="normal"?'<span class="pill acc">Normal operation</span>':'<span class="pill warn">Attack in progress…</span>'));
+  $("liveGates").innerHTML='<span class="gates">'+h+'</span>'+badge;
+}
+function schedule(dt,fn){ TW.events.push({at:TW.phys.t+dt,fn:fn}); }
+function both(fn){ fn(TW.phys); fn(TW.twin); }
+function scenario(kind){
+  twinReset(); TW.scenario=kind;
+  if(kind==="normal"){ renderLiveGates(); return; }
+  if(kind==="goose"){
+    logLive("Scenario: fuzz case #0017, GOOSE stNum +1, sqNum = 0, Pos = OPEN, sent from the station LAN.");
+    schedule(1.0,function(){ TW.pkt={path:"goose",t0:TW.phys.t}; setGate("R",true); logLive("Fuzzer injects the forged GOOSE frame on the station LAN; it reaches IED-1.","R"); });
+    schedule(1.6,function(){
+      if(MIT.auth){ setGate("E",false); logLive("IED-1 drops the frame: authentication tag missing (IEC 62351-6). Alarm raised. Breaker unchanged.","E ✗"); TW.scenario="done"; return; }
+      setGate("E",true); logLive("IED-1 accepts it as a newer event (stNum 1043 → 1044). No error reply, no crash.","E");
+      schedule(0.05,function(){ both(function(s){ s.cb1=0; s.tIsl=s.t; }); TW.islandT=TW.phys.t; setGate("C",true); logLive("CB-1 opens. The plant is islanded and G1 must carry "+parseFloat($("slLoad").value).toFixed(2)+" MW of load.","C"); });
+    });
+  }
+  if(kind==="relay"){
+    logLive("Scenario: fuzz case #0003, Modbus FC 06 write to register 40101 (relay pickup) = 4304 A.");
+    schedule(1.0,function(){ TW.pkt={path:"modbus",t0:TW.phys.t}; setGate("R",true); logLive("Fuzzer sends the Modbus write over the station LAN to the feeder relay.","R"); });
+    schedule(1.6,function(){
+      if(MIT.lock){ setGate("E",false); logLive("Relay refuses the write: pickup 4304 A is outside the locked band 480–720 A. Alarm raised.","E ✗");
+        schedule(1.2,function(){ both(function(s){ s.fault=true; }); logLive("Test fault 3200 A on feeder F2, to show protection still works."); }); TW.scenario="done"; return; }
+      both(function(s){ s.Ipu=4304; }); setGate("E",true); logLive("Write accepted: pickup changed 480 A → 4304 A. The reply is a normal echo.","E");
+      setGate("C",true); logLive("Protection behaviour changed: the primary relay can no longer see a 3200 A fault.","C");
+      schedule(1.4,function(){ both(function(s){ s.fault=true; }); logLive("Test fault: 3200 A on feeder F2."); });
+    });
+  }
+  renderLiveGates();
+}
+function processEvents(){
+  var now=TW.phys.t, due=TW.events.filter(function(e){ return e.at<=now; });
+  TW.events=TW.events.filter(function(e){ return e.at>now; });
+  due.forEach(function(e){ e.fn(); });
+  var p=TW.phys;
+  if(p._ev){ var ev=p._ev; p._ev=null;
+    if(ev==="shed") logLive("UFLS: frequency reached 49.2 Hz, 20 % of plant load shed.");
+    if(ev==="g1trip") logLive("G1 trips on under-frequency (47.5 Hz). Bus de-energised: plant blackout.");
+    if(ev==="primary") logLive("Primary relay clears the fault; CB-2 opens. Feeder F1 stays supplied.");
+    if(ev==="backup") logLive("Primary relay never operates. Backup protection trips the whole 11 kV bus at 1.6 s: plant blackout.");
+  }
+  if(TW.twin._ev) TW.twin._ev=null;
+  if(TW.gates.C){
+    var viol=false, why="";
+    if(p.v<LIM.v){ TW.vLowT+=1; } else TW.vLowT=0;
+    if(p.busDead){ viol=true; why="Oracle: plant de-energised."; }
+    else if(p.i2t>LIM.i2t){ viol=true; why="Oracle: conductor I²t "+(p.i2t/1e6).toFixed(1)+" MA²s exceeds the 8.2 MA²s thermal limit."; }
+    else if(TW.vLowT*DT>0.5){ viol=true; why="Oracle: bus voltage below 0.90 pu for more than 0.5 s (fault not cleared)."; }
+    else if(p.cb1===0 && p.f<LIM.f){ viol=true; why="Oracle: true frequency below 49.5 Hz."; }
+    if(viol && TW.gates.D!==true){ setGate("D",true); logLive(why,"D"); logLive("Verdict: R·E·C·D = 1. Twin error within γ, so the finding is confirmed on the hardware loop."); TW.scenario="done"; }
+    if(TW.gates.D==null && TW.islandT!=null && now-TW.islandT>7 && !viol){ setGate("D",false); logLive("Oracle: no limit crossed at this operating point. Recorded as a control weakness only.","D ✗"); TW.scenario="done"; }
+  }
+}
+/* --- SVG single-line diagram --- */
+function buildSLD(){
+  var I=css("--ink"),M=css("--muted"),A=css("--accent"),HWc=css("--hw"),BD=css("--bad"),P=css("--panel"),SO=css("--soft"),AM=css("--amber");
+  function brk(id,x,y,lbl,left){ return '<rect id="'+id+'" x="'+(x-12)+'" y="'+y+'" width="24" height="24" rx="3" stroke="'+I+'" stroke-width="2" fill="'+I+'"/><text x="'+(left?x-18:x+18)+'" y="'+(y+16)+'" font-size="12" fill="'+M+'"'+(left?' text-anchor="end"':'')+'>'+lbl+'</text>'; }
+  var h='';
+  h+='<circle cx="110" cy="50" r="24" fill="'+SO+'" stroke="'+I+'" stroke-width="2"/><path d="M96,50 h28 M100,42 h20 M100,58 h20" stroke="'+I+'" stroke-width="2"/>';
+  h+='<text x="20" y="40" font-size="13" font-weight="600" fill="'+I+'">Utility</text><text x="20" y="56" font-size="12" fill="'+M+'">33/11 kV</text>';
+  h+='<line x1="110" y1="74" x2="110" y2="140" stroke="'+I+'" stroke-width="3"/>';
+  h+='<path id="fImp" class="flow" d="M110,78 L110,138" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+=brk("bCB1",110,140,"CB-1",true);
+  h+='<line x1="110" y1="164" x2="110" y2="215" stroke="'+I+'" stroke-width="3"/><path id="fImp2" class="flow" d="M110,166 L110,213" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+='<text id="tImp" class="val" x="122" y="200" fill="'+A+'"></text>';
+  h+='<rect x="176" y="128" width="96" height="44" rx="6" fill="'+P+'" stroke="'+HWc+'" stroke-width="2"/><text x="224" y="147" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">IED-1</text><text x="224" y="163" text-anchor="middle" font-size="11" fill="'+M+'">IEC 61850</text>';
+  h+='<line x1="176" y1="152" x2="124" y2="152" stroke="'+HWc+'" stroke-width="2" stroke-dasharray="4 3"/>';
+  h+='<circle cx="350" cy="62" r="27" fill="'+SO+'" stroke="'+I+'" stroke-width="2"/><text x="350" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="'+I+'">G1</text><path d="M338,70 q6,-8 12,0 t12,0" stroke="'+I+'" stroke-width="2" fill="none"/>';
+  h+='<text x="384" y="50" font-size="12" fill="'+M+'">3.0 MW gas · H 4 s</text><text id="tG" class="val" x="384" y="68" fill="'+A+'"></text>';
+  h+='<line x1="350" y1="89" x2="350" y2="140" stroke="'+I+'" stroke-width="3"/><path id="fG" class="flow" d="M350,92 L350,138" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+=brk("bCBG",350,140,"CB-G");
+  h+='<line x1="350" y1="164" x2="350" y2="215" stroke="'+I+'" stroke-width="3"/><path id="fG2" class="flow" d="M350,166 L350,213" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+='<line id="bus" x1="40" y1="218" x2="760" y2="218" stroke="'+I+'" stroke-width="8" stroke-linecap="round"/>';
+  h+='<text x="40" y="246" font-size="12" fill="'+M+'">11 kV main bus</text><text id="tBus" class="val" x="40" y="264" fill="'+I+'"></text>';
+  h+='<text id="tFreq" x="40" y="282" font-size="13" class="val" fill="'+I+'"></text>';
+  h+='<line x1="470" y1="222" x2="470" y2="250" stroke="'+I+'" stroke-width="3"/>'+brk("bF1",470,250,"CB-F1");
+  h+='<line x1="470" y1="274" x2="470" y2="350" stroke="'+I+'" stroke-width="3"/><path id="fL1" class="flow" d="M470,224 L470,348" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+='<path d="M458,350 L482,350 L470,372 Z" fill="'+I+'"/><text x="430" y="394" font-size="12" fill="'+M+'">Feeder F1 load</text><text id="tL1" class="val" x="430" y="412" fill="'+A+'"></text>';
+  h+='<line x1="620" y1="222" x2="620" y2="250" stroke="'+I+'" stroke-width="3"/>'+brk("bCB2",620,250,"CB-2");
+  h+='<line x1="620" y1="274" x2="620" y2="350" stroke="'+I+'" stroke-width="3"/><path id="fL2" class="flow" d="M620,224 L620,348" stroke="'+A+'" stroke-width="5" fill="none"/>';
+  h+='<circle cx="620" cy="300" r="9" fill="none" stroke="'+I+'" stroke-width="2"/>';
+  h+='<path d="M608,350 L632,350 L620,372 Z" fill="'+I+'"/><text x="586" y="394" font-size="12" fill="'+M+'">Feeder F2 load</text><text id="tL2" class="val" x="586" y="412" fill="'+A+'"></text>';
+  h+='<text id="tIF2" class="val" x="606" y="324" fill="'+I+'" text-anchor="end"></text>';
+  h+='<path id="bolt" d="M636,318 l14,0 l-9,13 l12,0 l-22,26 l7,-19 l-11,0 z" fill="'+AM+'" stroke="'+BD+'" stroke-width="1.5" visibility="hidden"/>';
+  h+='<rect x="664" y="282" width="104" height="44" rx="6" fill="'+P+'" stroke="'+HWc+'" stroke-width="2"/><text x="716" y="300" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">Relay R-F2</text><text id="tIpu" x="716" y="317" text-anchor="middle" font-size="11" class="val" fill="'+M+'"></text>';
+  h+='<line x1="664" y1="304" x2="629" y2="300" stroke="'+HWc+'" stroke-width="2" stroke-dasharray="4 3"/>';
+  h+='<rect x="490" y="96" width="120" height="38" rx="6" fill="'+P+'" stroke="'+M+'" stroke-width="2"/><text x="550" y="120" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">Station LAN</text>';
+  h+='<rect x="650" y="40" width="110" height="38" rx="6" fill="'+P+'" stroke="'+BD+'" stroke-width="2"/><text x="705" y="64" text-anchor="middle" font-size="13" font-weight="600" fill="'+BD+'">Fuzzer</text>';
+  h+='<polyline points="650,59 620,59 590,96" fill="none" stroke="'+BD+'" stroke-width="2" stroke-dasharray="5 4"/>';
+  h+='<polyline points="490,115 300,115 272,140" fill="none" stroke="'+M+'" stroke-width="2" stroke-dasharray="5 4"/><text x="400" y="108" font-size="11" fill="'+M+'">GOOSE</text>';
+  h+='<polyline points="610,124 730,180 730,282" fill="none" stroke="'+M+'" stroke-width="2" stroke-dasharray="5 4"/><text x="738" y="215" font-size="11" fill="'+M+'">Modbus</text>';
+  h+='<circle id="pkt" r="7" fill="'+BD+'" stroke="'+P+'" stroke-width="2" visibility="hidden"/>';
+  h+='<text id="tState" x="20" y="16" font-size="13" font-weight="700" fill="'+I+'"></text>';
+  $("sld").innerHTML=h;
+}
+function ptOnPolyline(pts,f){ var seg=[],tot=0; for(var i=1;i<pts.length;i++){ var d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); seg.push(d); tot+=d; }
+  var want=f*tot; for(var j=0;j<seg.length;j++){ if(want<=seg[j]){ var r=want/seg[j]; return [pts[j][0]+(pts[j+1][0]-pts[j][0])*r, pts[j][1]+(pts[j+1][1]-pts[j][1])*r]; } want-=seg[j]; } return pts[pts.length-1]; }
+var flowOff=0;
+function updateSLD(){
+  var p=TW.phys, I=css("--ink"), M=css("--muted"), A=css("--accent"), BD=css("--bad"), OK=css("--ok");
+  function br(id,closed,attacked){ var r=$(id); if(!r) return; r.setAttribute("fill",closed?I:css("--panel")); r.setAttribute("stroke",attacked&&!closed?BD:I); }
+  br("bCB1",p.cb1,true); br("bCBG",p.cbG,true); br("bF1",!p.busDead,false); br("bCB2",p.cb2,true);
+  $("bus").setAttribute("stroke",p.busDead?M:I);
+  flowOff+=1;
+  function flow(ids,P){ ids.forEach(function(id){ var e=$(id); if(!e) return; var on=Math.abs(P)>0.03; e.setAttribute("visibility",on?"visible":"hidden"); e.style.strokeDashoffset=String(-Math.sign(P)*flowOff*Math.min(3,0.6+Math.abs(P))); }); }
+  flow(["fImp","fImp2"],(p.cb1&&!p.busDead)?p.imp:0); flow(["fG","fG2"],p.pg); flow(["fL1"],p.l1); flow(["fL2"],p.fault?3:p.l2);
+  $("fL2").setAttribute("stroke",p.fault?BD:A);
+  $("tImp").textContent=(p.cb1&&!p.busDead)?(p.imp>=0?"import ":"export ")+Math.abs(p.imp).toFixed(2)+" MW":"0.00 MW";
+  $("tG").textContent=p.pg.toFixed(2)+" MW"+(p.g1Trip?" · tripped":"");
+  $("tL1").textContent=p.l1.toFixed(2)+" MW"; $("tL2").textContent=p.l2.toFixed(2)+" MW";
+  $("tIF2").textContent=Math.round(p.iF2)+" A"; $("tIF2").setAttribute("fill",p.iF2>1000?BD:I);
+  $("tBus").textContent=p.busDead?"0.00 kV (dead)":(11*p.v).toFixed(2)+" kV · "+p.v.toFixed(3)+" pu";
+  $("tFreq").textContent=p.busDead?"f = —":"f = "+p.f.toFixed(2)+" Hz";
+  $("tIpu").textContent="pickup "+p.Ipu+" A · TD "+p.TD.toFixed(2); $("tIpu").setAttribute("fill",p.Ipu!==480?BD:M);
+  $("bolt").setAttribute("visibility",p.fault?"visible":"hidden");
+  var st=p.busDead?"BLACKOUT":(p.cb1?"GRID-CONNECTED":"ISLANDED");
+  $("tState").textContent=st; $("tState").setAttribute("fill",p.busDead?BD:(p.cb1?OK:css("--amber")));
+  var pk=$("pkt");
+  if(TW.pkt){ var fr=(p.t-TW.pkt.t0)/0.6;
+    if(fr>1){ TW.pkt=null; pk.setAttribute("visibility","hidden"); }
+    else { var pts=TW.pkt.path==="goose"?[[650,59],[620,59],[590,96],[490,115],[300,115],[272,140]]:[[650,59],[620,59],[590,96],[610,124],[730,180],[730,282]];
+      var q=ptOnPolyline(pts,Math.max(0,fr)); pk.setAttribute("cx",q[0]); pk.setAttribute("cy",q[1]); pk.setAttribute("visibility","visible"); } }
+}
+function gauge(svgId,val,min,max,lim,unit,label,dec,dead){
+  var s=$(svgId), I=css("--ink"), M=css("--muted"), BD=css("--bad"), OK=css("--ok"), LN=css("--line");
+  var cx=100,cy=110,r=74;
+  function ang(v){ var f=(Math.max(min,Math.min(max,v))-min)/(max-min); return Math.PI*(1-f); }
+  function arc(a0,a1,col,w){ var x0=cx+r*Math.cos(a0),y0=cy-r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1); return '<path d="M'+x0.toFixed(1)+','+y0.toFixed(1)+' A'+r+','+r+' 0 0,1 '+x1.toFixed(1)+','+y1.toFixed(1)+'" stroke="'+col+'" stroke-width="'+w+'" fill="none"/>'; }
+  var h=arc(Math.PI,ang(lim),css("--badbg"),12)+arc(ang(lim),0,css("--okbg"),12);
+  [min,lim,max].forEach(function(v){ var a=ang(v); h+='<text x="'+(cx+(r+13)*Math.cos(a)).toFixed(1)+'" y="'+(cy-(r+13)*Math.sin(a)+4).toFixed(1)+'" text-anchor="middle" font-size="10" fill="'+M+'" font-family="'+css("--f-mono")+'">'+v+'</text>'; });
+  if(!dead){ var a=ang(val), ok=val>=lim; h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+(r-8)*Math.cos(a)).toFixed(1)+'" y2="'+(cy-(r-8)*Math.sin(a)).toFixed(1)+'" stroke="'+(ok?I:BD)+'" stroke-width="3" stroke-linecap="round"/>'; }
+  h+='<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="'+I+'"/>';
+  h+='<text x="'+cx+'" y="'+(cy+25)+'" text-anchor="middle" font-size="17" font-weight="600" fill="'+(dead?M:(val>=lim?OK:BD))+'" font-family="'+css("--f-mono")+'">'+(dead?"— "+unit:val.toFixed(dec)+" "+unit)+'</text>';
+  h+='<text x="'+cx+'" y="12" text-anchor="middle" font-size="12" fill="'+M+'">'+label+'</text>';
+  s.innerHTML=h;
+}
+function updatePanels(){
+  if(!TW.phys) return;
+  var p=TW.phys, t=TW.twin;
+  gauge("gF",p.f,47,51,49.5,"Hz","Frequency",2,p.busDead);
+  gauge("gV",p.v,0,1.1,0.9,"pu","Bus voltage",3,p.busDead);
+  var chk=[["f ≥ 49.5 Hz",p.busDead?false:(p.cb1?true:p.f>=LIM.f)],["V ≥ 0.90 pu",p.v>=LIM.v],["I²t ≤ 8.2 MA²s",p.i2t<=LIM.i2t]];
+  $("oracleState").innerHTML='<div class="gates">'+chk.map(function(c){return '<span class="gate '+(c[1]?'y':'n')+'">'+c[0]+'</span>';}).join("")+'</div>';
+  var rows=[["f (Hz)",p.busDead?"—":p.f.toFixed(3),t.busDead?"—":t.f.toFixed(3)],["V (pu)",p.v.toFixed(3),t.v.toFixed(3)],["G1 (MW)",p.pg.toFixed(2),t.pg.toFixed(2)],["I F2 (A)",Math.round(p.iF2),Math.round(t.iF2)],["CB-1 / CB-2",(p.cb1?"closed":"open")+" / "+(p.cb2?"closed":"open"),(t.cb1?"closed":"open")+" / "+(t.cb2?"closed":"open")]];
+  $("syncTable").innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join("");
+  var b=TW.buf.slice(-150), num=0, den=0; b.forEach(function(s){ num+=(s.fp-s.ft)*(s.fp-s.ft); den+=(s.fp-50)*(s.fp-50); });
+  var e=b.length?Math.sqrt(num/b.length)/Math.max(Math.sqrt(den/b.length),0.2):0;
+  if(p.busDead && t.busDead) e=0;
+  $("syncBadge").innerHTML=e<=0.05?'<span class="pill ok">Twin in sync · e = '+e.toFixed(3)+' ≤ γ</span>':'<span class="pill bad">Twin drifting · e = '+e.toFixed(3)+' > γ (recalibrate in Step 3)</span>';
+  var bb=TW.buf.slice(-600), t0=bb.length?Math.max(0,bb[bb.length-1].t-12):0;
+  lineChart($("cLiveF"),{xmin:0,xmax:12,xstep:2,ymin:47.3,ymax:50.4,yticks:[47.5,48,48.5,49,49.5,50],yd:1,limit:LIM.f,limitLabel:"49.5 Hz",
+    series:[{x:bb.map(function(s){return s.t-t0;}),y:bb.map(function(s){return s.fp<1?47.3:s.fp;}),color:css("--hw"),w:2.2},{x:bb.map(function(s){return s.t-t0;}),y:bb.map(function(s){return s.ft<1?47.3:s.ft;}),color:css("--accent"),w:1.8,dash:[6,3]}]});
+  $("twClock").textContent="t = "+p.t.toFixed(1)+" s";
+  $("slLoadV").textContent=parseFloat($("slLoad").value).toFixed(2)+" MW"; $("slGenV").textContent=parseFloat($("slGen").value).toFixed(2)+" MW";
+  $("mitChips").innerHTML=(MIT.auth?'<span class="pill ok">GOOSE auth ON</span>':'')+(MIT.lock?'<span class="pill ok">Setting lock ON</span>':'')+(MIT.ufls?'<span class="pill ok">UFLS ON</span>':'')+(!MIT.auth&&!MIT.lock&&!MIT.ufls?'<span class="pill warn">No defences (enable in Step 6)</span>':'');
+}
+var panelTick=0;
+function loop(ts){
+  if(!TW.running) return;
+  if(TW.last==null) TW.last=ts;
+  var real=Math.min(0.1,(ts-TW.last)/1000); TW.last=ts;
+  if(!TW.paused){
+    var sp=parseFloat($("slSpeed").value), steps=Math.max(1,Math.round(real*sp/DT));
+    var PL=parseFloat($("slLoad").value), PG=parseFloat($("slGen").value);
+    for(var k=0;k<steps;k++){ simStep(TW.phys,DT,PL,PG,MIT.ufls); simStep(TW.twin,DT,PL,PG,MIT.ufls); processEvents();
+      TW.buf.push({t:TW.phys.t,fp:TW.phys.busDead?0:TW.phys.f,ft:TW.twin.busDead?0:TW.twin.f}); if(TW.buf.length>700) TW.buf.shift(); }
+  }
+  updateSLD();
+  if((panelTick++)%3===0) updatePanels();
+  TW.raf=requestAnimationFrame(loop);
+}
+function twinShow(){ if(!$("sld").firstChild) buildSLD(); if(!TW.phys) twinReset(); if(!TW.running){ TW.running=true; TW.last=null; TW.raf=requestAnimationFrame(loop); } updateSLD(); updatePanels(); }
+function twinHide(){ TW.running=false; if(TW.raf) cancelAnimationFrame(TW.raf); TW.raf=null; }
+
+/* ---------------- STEP 6: mitigation ---------------- */
+function grouped(cv,cats,a,b){
+  var S=setup(cv), g=S.g, W=S.w, H=S.h, L=44, Rr=10, T=18, B=34; g.clearRect(0,0,W,H);
+  var max=Math.max.apply(null,a.concat(b,[1])), gw=(W-L-Rr)/cats.length, bw=gw*0.32;
+  var Y=function(v){return T+(1-v/max)*(H-T-B);};
+  g.strokeStyle=css("--line"); g.fillStyle=css("--muted"); g.font="11px "+css("--f-mono"); g.textAlign="right"; g.textBaseline="middle";
+  for(var i=0;i<=4;i++){ var v=Math.round(max*i/4), y=Y(v); g.beginPath(); g.moveTo(L,y); g.lineTo(W-Rr,y); g.stroke(); g.fillText(v,L-6,y); }
+  cats.forEach(function(c,i){ var x=L+i*gw+gw*0.16;
+    g.fillStyle=css("--muted"); g.fillRect(x,Y(a[i]),bw,Y(0)-Y(a[i])); g.fillStyle=css("--ok"); g.fillRect(x+bw+4,Y(b[i]),bw,Y(0)-Y(b[i]));
+    g.fillStyle=css("--ink"); g.font="600 12px "+css("--f-mono"); g.textAlign="center"; g.textBaseline="bottom"; g.fillText(a[i],x+bw/2,Y(a[i])-2); g.fillText(b[i],x+bw*1.5+4,Y(b[i])-2);
+    g.fillStyle=css("--muted"); g.font="12px "+css("--f-body"); g.textBaseline="top"; g.fillText(c,x+bw+2,H-B+8); });
+}
+function renderMit(run){
+  if(!cases.length) return;
+  var before=counts(cases), afterCases=reEval(cases,MIT), after=counts(afterCases);
+  grouped($("cMit"),["R","R·E","R·E·C","Verified","Blackouts","Alarms"],[before.R,before.E,before.C,before.D,before.bo,before.sw],[after.R,after.E,after.C,after.D,after.bo,after.sw]);
+  var any=MIT.auth||MIT.lock||MIT.ufls;
+  $("mitKpis").innerHTML=[["Verified cases",before.D+" → "+after.D,any?"same "+cases.length+" cases, same seed":"select a defence above"],["Plant blackouts",before.bo+" → "+after.bo,"G1 trip or bus de-energised"],["Security alarms",before.sw+" → "+after.sw,"rejected or dropped messages"],["Stopped by defences",String(before.D-after.D),"previously verified, now blocked"]]
+    .map(function(k){return '<div class="kpi"><div class="k">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>';}).join("");
+  var rows=[]; cases.forEach(function(c,i){ if(!(c.R&&c.E&&c.C&&c.D)) return; var d=afterCases[i], still=d.R&&d.E&&d.C&&d.D;
+    rows.push('<tr><td class="mono">#'+String(c.id).padStart(4,"0")+'</td><td>'+c.proto+'</td><td class="mono">'+c.mut+'</td><td><span class="pill bad">verified</span></td><td>'+(still?'<span class="pill bad">still verified</span>':'<span class="pill ok">blocked</span>')+'</td><td>'+(still?"–":'<span class="gate n">'+(d.stop||"?")+'</span>')+'</td><td class="wrap">'+(d.why||(still?"No selected defence applies to this case.":""))+'</td></tr>'); });
+  $("mitTable").innerHTML=rows.join("")||'<tr><td colspan="7">Run the campaign in Step 4 first.</td></tr>';
+  if(run) $("mitInfo").textContent="Re-checked "+cases.length+" cases with: "+(any?[MIT.auth?"GOOSE authentication":null,MIT.lock?"setting lock":null,MIT.ufls?"load shedding":null].filter(Boolean).join(", "):"no defences");
+}
+["mAuth","mLock","mUfls"].forEach(function(id){ $(id).addEventListener("change",function(){ MIT.auth=$("mAuth").checked; MIT.lock=$("mLock").checked; MIT.ufls=$("mUfls").checked; renderMit(true); }); });
+$("runMit").addEventListener("click",function(){ renderMit(true); });
+$("scNormal").addEventListener("click",function(){ scenario("normal"); });
+$("scGoose").addEventListener("click",function(){ scenario("goose"); });
+$("scRelay").addEventListener("click",function(){ scenario("relay"); });
+$("twPause").addEventListener("click",function(){ TW.paused=!TW.paused; $("twPause").textContent=TW.paused?"Resume":"Pause"; });
+$("slLoad").addEventListener("input",updatePanels); $("slGen").addEventListener("input",updatePanels);
+$("hTwin").addEventListener("change",function(){ if(TW.twin){ TW.twin.H=parseFloat(this.value); } });
+
+/* ---------------- wiring ---------------- */
+var views=["testbed","twin","calibrate","fuzz","replay","mitigate","verdict"];
+function show(v){ if(views.indexOf(v)<0) v="testbed";
+  views.forEach(function(x){ $("v-"+x).hidden = x!==v; $("tab-"+x).setAttribute("aria-selected", String(x===v)); });
+  if(location.hash.slice(1)!==v){ try{ history.replaceState(null,"","#"+v); }catch(e){} }
+  redraw(v); }
+function redraw(v){ if(v==="twin") twinShow(); else twinHide(); if(v==="mitigate") renderMit(false); if(v==="testbed") drawTopo(); if(v==="calibrate") renderCal(); if(v==="fuzz") runFuzzView(); if(v==="replay") renderReplay(true); if(v==="verdict") renderVerdict(); }
+function runFuzzView(){ var c=counts(cases); barChart($("cFunnel"),[{l:"All cases",v:c.n,c:css("--muted")},{l:"R  reachable",v:c.R,c:css("--hw")},{l:"E  exploitable",v:c.E,c:css("--accent")},{l:"C  control",v:c.C,c:css("--amber")},{l:"D  deviation",v:c.D,c:css("--bad")}],{left:120});
+  barChart($("cOracle"),[{l:"Device crashes",v:0,c:css("--muted")},{l:"Error replies / discards",v:c.sw,c:css("--accent")},{l:"Physical violations",v:c.D,c:css("--bad")}],{left:170}); }
+document.querySelectorAll("nav.steps button").forEach(function(b){ b.addEventListener("click",function(){ show(b.dataset.v); }); });
+window.addEventListener("hashchange",function(){ show(location.hash.slice(1)); });
+$("hTwin").addEventListener("change",renderCal);
+$("runFuzz").addEventListener("click",runFuzz);
+$("filt").addEventListener("change",renderTable);
+$("casePick").addEventListener("change",function(){ renderReplay(true); });
+$("play").addEventListener("click",play);
+$("jump").addEventListener("click",function(){ if(playing){cancelAnimationFrame(playing);playing=null;} renderReplay(true); });
+$("caseTable").addEventListener("click",function(e){ var tr=e.target.closest("tr.pick"); if(!tr) return; openCase(tr.dataset.id); });
+$("caseTable").addEventListener("keydown",function(e){ if(e.key!=="Enter") return; var tr=e.target.closest("tr.pick"); if(tr) openCase(tr.dataset.id); });
+function openCase(id){ var c=getCase(id); if(!c) return;
+  if(!(c.R&&c.E&&c.C)){ $("copyMsg").textContent="Case #"+id+" stops at a gate before C, so there is nothing physical to replay."; return; }
+  var sel=$("casePick"); if(![].some.call(sel.options,function(o){return o.value===String(id);})){ var o=document.createElement("option"); o.value=id; o.textContent='#'+String(c.id).padStart(4,"0")+' · '+c.proto+' · '+c.mut; sel.appendChild(o); }
+  sel.value=String(id); show("replay"); play(); }
+$("copyCsv").addEventListener("click",function(){ var txt=caseCsv(), msg=$("copyMsg");
+  try{ navigator.clipboard.writeText(txt).then(function(){msg.textContent="Copied "+cases.length+" rows.";},function(){msg.textContent="Copy blocked here; dataset printed to the browser console."; console.log(txt);}); }
+  catch(e){ msg.textContent="Copy blocked here; dataset printed to the browser console."; console.log(txt); } });
+var rz; window.addEventListener("resize",function(){ clearTimeout(rz); rz=setTimeout(function(){ var v=location.hash.slice(1)||"testbed"; redraw(v); },150); });
+if(window.matchMedia){ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){ redraw(location.hash.slice(1)||"testbed"); }); }
+new MutationObserver(function(){ redraw(location.hash.slice(1)||"testbed"); }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+cases=campaign(240,2026);
+renderCal(); runFuzz(); show(location.hash.slice(1)||"testbed");
+})();
+/* offline support when served from GitHub Pages; ignored elsewhere */
+(function(){ try{ if('serviceWorker' in navigator && location.protocol==='https:' && /github[.]io$/.test(location.hostname)){ navigator.serviceWorker.register('sw.js').catch(function(){}); } }catch(e){} })();
+</script>
+
+</body>
+</html>
