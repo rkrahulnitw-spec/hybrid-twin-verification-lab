@@ -851,8 +851,8 @@ function buildSLD(){
   h+='<path d="M608,350 L632,350 L620,372 Z" fill="'+I+'"/><text x="586" y="394" font-size="12" fill="'+M+'">Feeder F2 load</text><text id="tL2" class="val" x="586" y="412" fill="'+A+'"></text>';
   h+='<text id="tIF2" class="val" x="606" y="324" fill="'+I+'" text-anchor="end"></text>';
   h+='<path id="bolt" d="M636,318 l14,0 l-9,13 l12,0 l-22,26 l7,-19 l-11,0 z" fill="'+AM+'" stroke="'+BD+'" stroke-width="1.5" visibility="hidden"/>';
-  h+='<rect x="664" y="282" width="104" height="44" rx="6" fill="'+P+'" stroke="'+HWc+'" stroke-width="2"/><text x="716" y="300" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">Relay R-F2</text><text id="tIpu" x="716" y="317" text-anchor="middle" font-size="11" class="val" fill="'+M+'"></text>';
-  h+='<line x1="664" y1="304" x2="629" y2="300" stroke="'+HWc+'" stroke-width="2" stroke-dasharray="4 3"/>';
+  h+='<rect x="648" y="282" width="126" height="44" rx="6" fill="'+P+'" stroke="'+HWc+'" stroke-width="2"/><text x="711" y="300" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">Relay R-F2</text><text id="tIpu" x="711" y="317" text-anchor="middle" font-size="11" class="val" fill="'+M+'"></text>';
+  h+='<line x1="648" y1="304" x2="629" y2="300" stroke="'+HWc+'" stroke-width="2" stroke-dasharray="4 3"/>';
   h+='<rect x="490" y="96" width="120" height="38" rx="6" fill="'+P+'" stroke="'+M+'" stroke-width="2"/><text x="550" y="120" text-anchor="middle" font-size="13" font-weight="600" fill="'+I+'">Station LAN</text>';
   h+='<rect x="650" y="40" width="110" height="38" rx="6" fill="'+P+'" stroke="'+BD+'" stroke-width="2"/><text x="705" y="64" text-anchor="middle" font-size="13" font-weight="600" fill="'+BD+'">Fuzzer</text>';
   h+='<polyline points="650,59 620,59 590,96" fill="none" stroke="'+BD+'" stroke-width="2" stroke-dasharray="5 4"/>';
@@ -880,7 +880,7 @@ function updateSLD(){
   $("tIF2").textContent=Math.round(p.iF2)+" A"; $("tIF2").setAttribute("fill",p.iF2>1000?BD:I);
   $("tBus").textContent=p.busDead?"0.00 kV (dead)":(11*p.v).toFixed(2)+" kV · "+p.v.toFixed(3)+" pu";
   $("tFreq").textContent=p.busDead?"f = —":"f = "+p.f.toFixed(2)+" Hz";
-  $("tIpu").textContent="pickup "+p.Ipu+" A · TD "+p.TD.toFixed(2); $("tIpu").setAttribute("fill",p.Ipu!==480?BD:M);
+  $("tIpu").textContent=p.Ipu+" A · TD "+p.TD.toFixed(2); $("tIpu").setAttribute("fill",p.Ipu!==480?BD:M);
   $("bolt").setAttribute("visibility",p.fault?"visible":"hidden");
   var st=p.busDead?"BLACKOUT":(p.cb1?"GRID-CONNECTED":"ISLANDED");
   $("tState").textContent=st; $("tState").setAttribute("fill",p.busDead?BD:(p.cb1?OK:css("--amber")));
